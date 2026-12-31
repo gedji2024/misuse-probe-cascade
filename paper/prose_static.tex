@@ -20,11 +20,12 @@ the design was frozen, including one defect found on development data before the
 were locked, are listed in section~9 of \texttt{DESIGN.md}.}
 
 \newcommand{\nextQuestions}{%
-(1)~\emph{Adaptive pressure on the gate.} How much recall is lost when prompts are optimised
+(1)~\emph{Look-alikes in calibration.} If benign prompts that resemble harmful ones are put
+in the training and calibration sets, so that the false-positive rate is controlled on them
+too, how much of the cascade's recall advantage over the pretrained guard is left?
+(2)~\emph{Adaptive pressure on the gate.} How much recall is lost when prompts are optimised
 against the stage-1 probe alone, and does an ensemble of probes at several layers reduce that
-loss at equal cost? (2)~\emph{Where the missing recall goes.} The decomposition into gate
-losses and expert losses reported here can be repeated per attack family, to tell whether a
-better probe or a better expert is the cheaper fix. (3)~\emph{Shared prefill for real.} The
+loss at equal cost? (3)~\emph{Shared prefill for real.} The
 probe should be read from the model that answers the user, with exchange-level (prompt plus
 streamed response) scoring, which this note only models. (4)~\emph{Policy coverage without
 examples.} The category experiment can be extended from six categories to written policies

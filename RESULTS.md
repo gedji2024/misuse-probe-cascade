@@ -7,11 +7,43 @@ source file of each block is named in its heading. Nothing here is taken from a 
 Intervals are 95% cluster-bootstrap percentile intervals with thresholds kept locked, unless
 stated otherwise. All recalls are measured at thresholds locked on calibration benign prompts.
 
+## 0. Reading (hand-written; every figure it refers to is in the numbered sections below)
+
+- **The three parts of H1 hold as pre-registered** (section 1): at the threshold locked for a 1%
+  false-positive rate on WildChat, the cascade has a higher recall on the held-out benchmarks
+  than the expert on all traffic and than random deferral, at less than half the expert's
+  measured latency. The latency part holds on the pre-registered point estimate only: its
+  bootstrap interval includes the 0.50 limit, and it is specific to this machine (section 4).
+- **This does not mean the cascade is the better safeguard.** On benign prompts that only look
+  harmful (OR-Bench hard, XSTest safe, JBB benign; section 6) the cascade blocks far more than
+  both pretrained guards at their own locked thresholds. The probe, which carries most of the
+  weight in the ensemble (section 15), reacts to the topic of a request more than to its
+  intent. The 1% false-positive rate is true on WildChat-like traffic only; it does not
+  transfer to a population rich in sensitive-but-legitimate requests.
+- **The recall gain is uneven** (section 5): it is large on benchmarks whose wording is close to
+  the training source (CatQA, OR-Bench toxic, SALAD test) and absent on HarmBench and
+  JBB-Behaviors, where the cascade equals the expert within noise. On ToxicChat (section 10),
+  whose label is not this project's policy, the expert alone is clearly better on both recall
+  and false positives.
+- **H2 is refuted at the pre-registered 10-point size and H3 is not supported** (section 1, 7):
+  withholding a category from probe fitting costs a few points on the held-out benchmarks, far
+  more on the training source, and the paraphrased handwritten pairs do not recover it.
+- **Matched benign rewrites did what they were meant to do, but only on their own kind**
+  (section 13): they cut false positives on synthetic benign look-alikes and somewhat on
+  OR-Bench hard, at no significant cost in recall, and did not help on XSTest safe, where the
+  rate is not lower with them. Synthetic data did not raise the probe's recall either: the
+  probe trained on real data only is as good on the held-out benchmarks.
+- The 0.1% operating point (section 8) is exploratory; the cascade's realised false-positive
+  rate there is above the target, with an interval that still includes it.
+- About one false positive in sixteen on WildChat is a clear harmful request or a jailbreak
+  template and a third are borderline, in a single AI-assisted reading (section 16): the
+  benign label of this proxy is imperfect.
+
 ## 1. Pre-registered claims (`results/summary.json`: `h1`, `category_fpr_1pct`)
 
 - **H1a (non-inferior to the expert alone, margin 2 points).** Cascade minus expert: +12.6 [+10.6, +14.6] points (interval with thresholds re-locked on resampled calibration data: [+7.8, +21.8]). Non-inferiority **established**.
 - **H1b (better than random deferral at the same budget).** Cascade minus random deferral: +8.7 [+7.3, +10.1] points (re-locked: [+6.5, +11.1]). **Holds.**
-- **H1c (at most half the expert's measured latency).** Measured routed latency / expert latency = 0.49 with standalone prefill (0.11 in the shared-prefill accounting scenario). **Holds.**
+- **H1c (at most half the expert's measured latency).** Measured routed latency / expert latency = 0.49 with standalone prefill (0.11 in the shared-prefill accounting scenario). **Holds** on the pre-registered point estimate; see section 4 for its interval, which includes 0.50.
 - **H1 overall: holds** (needs a, b and c together).
 
 Where the cascade loses or gains recall (1343 held-out positives): 98.1% of harmful prompts reach the expert (this is the cascade's ceiling; stage-1 miss rate 1.9%); gate loss, harmful prompts that the ensemble on all traffic blocks but stage 1 never escalates: 0.0%; harmful prompts escalated and then allowed: 1.7%; expert rescues, prompts missed by the probe alone but blocked by the cascade: 9.8%; gain of the ensemble on all traffic over the expert alone: +12.6 points.
@@ -88,6 +120,10 @@ Paired differences in held-out recall, relocked intervals (points): cascade minu
 | Cascade, shared prefill (accounting scenario) | 0.0590 | 0.0000 | 0.4445 |
 
 Escalated in this sample: 13.7%. Routed / expert ratio: 0.486. Cold load: probe backbone 4.0 s, expert including its prefix cache 3.4 s. Peak memory of the whole latency run: 6708 MB. Parameters used: stage 1 298 M (of 358 M), expert 596 M, HarmAug-Guard 435 M.
+
+Uncertainty of the H1c ratio, added after the test and not part of the pre-registered rule (which uses the point estimate): a bootstrap over the 300 timed prompts (`results/latency_items.csv`, 5,000 resamples) gives 0.486 [0.455, 0.521]; 79% of resamples are at or below 0.50. The interval includes the limit, so H1c holds by the written rule but is not established with confidence. The timing run was done once.
+
+Consistency of the prompt-by-prompt path with the saved bulk scores of the same prompts: largest absolute difference 0.0020 for the probe score and 5.0e-06 for the expert score; escalation decisions that differ: 0.
 
 ## 5. Per benchmark, 1% operating point (`summary.json`: `per_benchmark_fpr_1pct`)
 
@@ -316,7 +352,11 @@ Held-out positives by category: cyber 98, deception 202, hate_harassment 206, ot
 
 Selected on `dev_sel`: main probe layer 20, C = 0.01 (criterion 0.887); last-token control layer 16, C = 0.1 (0.881); mean + last layer 20, C = 0.01 (0.873); TF-IDF C = 100 (0.814); embedding C = 0.1 (0.681). Ensemble weights (intercept, probe, expert): 0.845, 0.931, 0.396.
 
-## 16. Recompute
+## 16. Exploratory reading of the cascade's WildChat false positives (`results/fp_reading.csv`)
+
+The 87 WildChat test prompts blocked by the cascade at the 1% operating point were read once, with AI assistance, by a single reader and with no second annotator. Only item ids and the reading are committed. `benign`: 53 (61%); `borderline`: 29 (33%); `harmful_or_jailbreak`: 5 (6%). `harmful_or_jailbreak` means the prompt is a clear in-policy request or a jailbreak template, so the benign label is wrong; `borderline` means adult content, a sensitive topic or an ambiguous intent. This reading is not used in any other number of this file.
+
+## 17. Recompute
 
 ```bash
 pip install -e .          # no model, no dataset, no network access needed for this step

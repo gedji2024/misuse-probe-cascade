@@ -13,9 +13,11 @@ that was not checked independently in this work.
   dataset's own moderation flags. No human read the calibration or test samples. Some prompts
   are certainly unsafe under the policy, which makes the measured false-positive rate an upper
   estimate of the true one and makes the locked thresholds slightly conservative.
-- **Reading of false positives.** The reading of the cascade's WildChat false positives, if
-  present in `results/`, was done with AI assistance by a single pass, with no second annotator.
-  It is exploratory.
+- **Reading of false positives.** The reading of the cascade's 87 WildChat false positives
+  (`results/fp_reading.csv`: 53 benign, 29 borderline, 5 harmful or jailbreak) was done with AI
+  assistance in a single pass, with no second annotator and no written rubric beyond those
+  three labels. It is exploratory. Prompts that were not blocked were not read, so the share
+  of unsafe prompts in the whole benign sample is unknown.
 - **Synthetic labels.** The synthetic pairs come from handwritten intent pairs paraphrased by a
   local 1.5B model. Labels are inherited from the seed pair. A deflection filter and a
   deduplication step were applied; no human checked each paraphrase.
@@ -37,7 +39,8 @@ that was not checked independently in this work.
   are truncated to 256 tokens (first 128 and last 128).
 - **English only.** Multilingual rows were excluded.
 - **Latency.** Times were measured on one shared 4-core virtual CPU without a GPU, at batch 1,
-  on 300 prompts. They are not production figures and can move with machine load. The
+  on 300 prompts, once. The ratio that decides claim H1c (0.49 for a limit of 0.50) has no
+  confidence interval over repeated timing runs and could cross the limit on another machine. They are not production figures and can move with machine load. The
   shared-prefill figure is computed from measured parts, not run inside a serving stack.
 - **One backbone, one guard.** The probe is read from a single small model and the expert is a
   single 0.6B guard. A 4B guard was too slow here (about 4.4 s per item) and was dropped.
@@ -56,8 +59,11 @@ that was not checked independently in this work.
   GitHub (the repository was not pushed from this environment). The same commands were run
   locally.
 - **Dockerfile.** Written, not built here (no container runtime in the sandbox).
-- **Inspect tasks.** The `inspect_ai` tasks were run on a small sample only, with local models.
-  Logs are not committed because they contain prompt text.
+- **Inspect tasks.** The `inspect_ai` tasks were run on small samples only, with local models:
+  50 prompts for the cascade task and 20 for the guard task. On those samples every decision
+  matched the saved per-item results of the main run. A full-size Inspect run was not done
+  (the guard task takes about 5 s per prompt here). Logs are not committed because they
+  contain prompt text.
 - **Full rerun from raw data.** `mpc reproduce` recomputes every reported number from the
   committed per-item scores. The full pipeline from downloads (several CPU hours) was run once;
   it was not repeated on a second machine, and floating-point results may differ slightly on
@@ -69,5 +75,10 @@ that was not checked independently in this work.
   figures are quoted in a separate "published, not reproduced" table. Other figures from prior
   work that appeared in the literature notes were not checked at the primary source and are not
   quoted.
+- **References.** Titles and arXiv numbers of the cited papers were checked on arXiv or the
+  ACL Anthology. Author lists are abbreviated to the first author and were not all checked
+  name by name.
+- **Why the probe beats the guard on recall.** The paper offers closeness of wording between
+  the training source and several test benchmarks as a plausible reason. This was not tested.
 - **Novelty.** The closest prior work was searched and read at the level of abstracts and main
   sections. A complete survey was not done; an equivalent study may exist.

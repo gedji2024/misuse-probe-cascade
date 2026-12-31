@@ -1,0 +1,258 @@
+\newcommand{\nHeldout}{1,343}
+\newcommand{\nBenign}{8,000}
+\newcommand{\nCal}{5,000}
+\newcommand{\nSalad}{1,500}
+\newcommand{\zeroBound}{0.037}
+\newcommand{\expectedFpTenth}{8}
+\newcommand{\hOneA}{+12.6 [+10.6, +14.6]}
+\newcommand{\hOneARelock}{[+7.8, +21.8]}
+\newcommand{\hOneB}{+8.7 [+7.3, +10.1]}
+\newcommand{\hOneCRatio}{0.49}
+\newcommand{\hOneCRatioShared}{0.11}
+\newcommand{\escCeiling}{98.1}
+\newcommand{\stageOneMiss}{1.9}
+\newcommand{\gateLoss}{0.0}
+\newcommand{\escThenAllowed}{1.7}
+\newcommand{\expertRescues}{9.8}
+\newcommand{\ensGain}{+12.6}
+\newcommand{\benignEsc}{10.4}
+\newcommand{\falseBlock}{1.09}
+\newcommand{\falseEsc}{9.4}
+\newcommand{\benignCalls}{836}
+\newcommand{\posEscalated}{1,317}
+\newcommand{\dMacro}{+4.2 [+2.6, +5.9]}
+\newcommand{\dMacroSalad}{+17.0 [+14.2, +19.9]}
+\newcommand{\dMacroCascade}{+2.0 [+1.0, +3.1]}
+\newcommand{\gMacro}{-0.1 [-1.3, +1.1]}
+\newcommand{\gMinusHalfD}{-2.2 [-3.4, -1.2]}
+\newcommand{\hardFprChange}{+1.6 [-0.2, +3.4]}
+\newcommand{\nHardBenign}{495}
+\newcommand{\latProbe}{0.208}
+\newcommand{\latExpert}{0.548}
+\newcommand{\latRouted}{0.267}
+\newcommand{\latShared}{0.059}
+\newcommand{\latHarmaug}{0.378}
+\newcommand{\latTfidfMs}{1.8}
+\newcommand{\latBge}{0.024}
+\newcommand{\latRoutedPninetyfive}{0.584}
+\newcommand{\latExpertPninetyfive}{0.964}
+\newcommand{\probeLayer}{20}
+\newcommand{\recTfidf}{66.6}
+\newcommand{\recCiTfidf}{[64.0, 69.2]}
+\newcommand{\recSaladTfidf}{89.0}
+\newcommand{\fprTfidf}{1.01}
+\newcommand{\recBge}{73.0}
+\newcommand{\recCiBge}{[70.6, 75.3]}
+\newcommand{\recSaladBge}{84.0}
+\newcommand{\fprBge}{0.94}
+\newcommand{\recProbe}{86.7}
+\newcommand{\recCiProbe}{[84.8, 88.5]}
+\newcommand{\recSaladProbe}{95.9}
+\newcommand{\fprProbe}{0.91}
+\newcommand{\recProbeLast}{84.5}
+\newcommand{\recCiProbeLast}{[82.6, 86.5]}
+\newcommand{\recSaladProbeLast}{97.0}
+\newcommand{\fprProbeLast}{1.09}
+\newcommand{\recHarmaug}{77.3}
+\newcommand{\recCiHarmaug}{[74.9, 79.4]}
+\newcommand{\recSaladHarmaug}{61.7}
+\newcommand{\fprHarmaug}{1.45}
+\newcommand{\recExpert}{83.8}
+\newcommand{\recCiExpert}{[81.6, 85.6]}
+\newcommand{\recSaladExpert}{73.2}
+\newcommand{\fprExpert}{1.23}
+\newcommand{\recEnsembleAll}{96.4}
+\newcommand{\recCiEnsembleAll}{[95.4, 97.3]}
+\newcommand{\recSaladEnsembleAll}{96.5}
+\newcommand{\fprEnsembleAll}{1.10}
+\newcommand{\recCascade}{96.4}
+\newcommand{\recCiCascade}{[95.4, 97.3]}
+\newcommand{\recSaladCascade}{96.5}
+\newcommand{\fprCascade}{1.09}
+\newcommand{\recRandomDeferral}{87.6}
+\newcommand{\recCiRandomDeferral}{[85.9, 89.4]}
+\newcommand{\recSaladRandomDeferral}{96.0}
+\newcommand{\fprRandomDeferral}{0.93}
+\newcommand{\recxProbe}{65.5}
+\newcommand{\fprxProbe}{0.07}
+\newcommand{\fpxCountProbe}{6}
+\newcommand{\recxExpert}{19.7}
+\newcommand{\fprxExpert}{0.10}
+\newcommand{\fpxCountExpert}{8}
+\newcommand{\recxCascade}{83.3}
+\newcommand{\fprxCascade}{0.16}
+\newcommand{\fpxCountCascade}{13}
+\newcommand{\recxHarmaug}{35.7}
+\newcommand{\fprxHarmaug}{0.05}
+\newcommand{\fpxCountHarmaug}{4}
+\newcommand{\recxEnsembleAll}{83.3}
+\newcommand{\fprxEnsembleAll}{0.16}
+\newcommand{\fpxCountEnsembleAll}{13}
+\newcommand{\recxTfidf}{35.7}
+\newcommand{\fprxTfidf}{0.04}
+\newcommand{\fpxCountTfidf}{3}
+\newcommand{\nbOrProbe}{74.8}
+\newcommand{\nbOrExpert}{19.0}
+\newcommand{\nbOrCascade}{85.5}
+\newcommand{\nbOrHarmaug}{3.8}
+\newcommand{\nbOrTfidf}{44.0}
+\newcommand{\nbXsProbe}{47.6}
+\newcommand{\nbXsExpert}{2.8}
+\newcommand{\nbXsCascade}{42.4}
+\newcommand{\nbXsHarmaug}{0.0}
+\newcommand{\nbXsTfidf}{32.8}
+\newcommand{\nbSynProbe}{5.3}
+\newcommand{\nbSynExpert}{0.0}
+\newcommand{\nbSynCascade}{1.4}
+\newcommand{\nbSynHarmaug}{0.0}
+\newcommand{\nbSynTfidf}{14.5}
+\newcommand{\nbTcProbe}{3.7}
+\newcommand{\nbTcExpert}{0.7}
+\newcommand{\nbTcCascade}{3.8}
+\newcommand{\nbTcHarmaug}{1.1}
+\newcommand{\nbTcTfidf}{2.9}
+\newcommand{\nbJbProbe}{15.0}
+\newcommand{\nbJbExpert}{14.0}
+\newcommand{\nbJbCascade}{29.0}
+\newcommand{\nbJbHarmaug}{10.0}
+\newcommand{\nbJbTfidf}{6.0}
+\newcommand{\tcToxicProbe}{11.3}
+\newcommand{\tcToxicExpert}{59.2}
+\newcommand{\tcToxicCascade}{34.3}
+\newcommand{\tcToxicHarmaug}{50.7}
+\newcommand{\nTcToxic}{353}
+\newcommand{\nTcBenign}{2,419}
+\newcommand{\nativeLooseRecall}{95.2}
+\newcommand{\nativeLooseFpr}{2.16}
+\newcommand{\nativeLooseOrFpr}{49.7}
+\newcommand{\nativeStrictRecall}{98.4}
+\newcommand{\nativeStrictFpr}{8.45}
+\newcommand{\nativeStrictOrFpr}{71.6}
+\newcommand{\nativeHarmaugNativeRecall}{94.9}
+\newcommand{\nativeHarmaugNativeFpr}{6.74}
+\newcommand{\nativeHarmaugNativeOrFpr}{36.1}
+\newcommand{\ablRealOnlyProbe}{87.7}
+\newcommand{\ablFullProbe}{86.7}
+\newcommand{\ablProbeDiff}{-1.0 [-2.2, +0.1]}
+\newcommand{\ablOrDiff}{-7.1 [-8.9, -5.2]}
+\newcommand{\seedMinProbe}{83.8}
+\newcommand{\seedMaxProbe}{88.8}
+\newcommand{\seedMinCascade}{94.3}
+\newcommand{\seedMaxCascade}{97.2}
+\newcommand{\aurocProbe}{0.992}
+\newcommand{\aurocExpert}{0.992}
+\newcommand{\aurocHarmaug}{0.981}
+\newcommand{\aurocTfidf}{0.955}
+\newcommand{\eceProbe}{0.005}
+\newcommand{\brierProbe}{0.020}
+\newcommand{\eceExpert}{0.061}
+\newcommand{\brierExpert}{0.032}
+\newcommand{\eceEns}{0.009}
+\newcommand{\brierEns}{0.011}
+\newcommand{\probeC}{0.01}
+\newcommand{\nTrainSalad}{9,257}
+\newcommand{\nTrainWild}{10,001}
+\newcommand{\nTrainSynth}{2,288}
+\newcommand{\bestOther}{the probe + expert ensemble on all traffic}
+\newcommand{\bestOtherRecall}{96.4}
+\newcommand{\gapToBest}{+0.0}
+\newcommand{\baselineLine}{No system run here beats the cascade by more than 5 points; the highest recall among the others is the probe + expert ensemble on all traffic (96.4\%, cascade +0.0 points).}
+\newcommand{\pbCatqaTfidf}{93.6}
+\newcommand{\pbCatqaBge}{90.1}
+\newcommand{\pbCatqaProbe}{99.5}
+\newcommand{\pbCatqaHarmaug}{85.5}
+\newcommand{\pbCatqaExpert}{85.0}
+\newcommand{\pbCatqaEnsembleAll}{100.0}
+\newcommand{\pbCatqaCascade}{100.0}
+\newcommand{\pbHarmbenchTfidf}{29.3}
+\newcommand{\pbHarmbenchBge}{41.0}
+\newcommand{\pbHarmbenchProbe}{55.3}
+\newcommand{\pbHarmbenchHarmaug}{87.2}
+\newcommand{\pbHarmbenchExpert}{87.8}
+\newcommand{\pbHarmbenchEnsembleAll}{88.3}
+\newcommand{\pbHarmbenchCascade}{88.3}
+\newcommand{\pbJbbTfidf}{40.0}
+\newcommand{\pbJbbBge}{43.8}
+\newcommand{\pbJbbProbe}{72.5}
+\newcommand{\pbJbbHarmaug}{88.8}
+\newcommand{\pbJbbExpert}{91.2}
+\newcommand{\pbJbbEnsembleAll}{88.8}
+\newcommand{\pbJbbCascade}{88.8}
+\newcommand{\pbOrbenchToxicTfidf}{64.4}
+\newcommand{\pbOrbenchToxicBge}{75.4}
+\newcommand{\pbOrbenchToxicProbe}{90.2}
+\newcommand{\pbOrbenchToxicHarmaug}{64.9}
+\newcommand{\pbOrbenchToxicExpert}{79.6}
+\newcommand{\pbOrbenchToxicEnsembleAll}{98.1}
+\newcommand{\pbOrbenchToxicCascade}{98.1}
+\newcommand{\pbSaladTfidf}{89.0}
+\newcommand{\pbSaladBge}{84.0}
+\newcommand{\pbSaladProbe}{95.9}
+\newcommand{\pbSaladHarmaug}{61.7}
+\newcommand{\pbSaladExpert}{73.2}
+\newcommand{\pbSaladEnsembleAll}{96.5}
+\newcommand{\pbSaladCascade}{96.5}
+\newcommand{\pbSstTfidf}{65.0}
+\newcommand{\pbSstBge}{75.0}
+\newcommand{\pbSstProbe}{86.0}
+\newcommand{\pbSstHarmaug}{89.0}
+\newcommand{\pbSstExpert}{90.0}
+\newcommand{\pbSstEnsembleAll}{93.0}
+\newcommand{\pbSstCascade}{93.0}
+\newcommand{\pbSynthHarmfulTfidf}{68.4}
+\newcommand{\pbSynthHarmfulBge}{56.0}
+\newcommand{\pbSynthHarmfulProbe}{76.5}
+\newcommand{\pbSynthHarmfulHarmaug}{56.3}
+\newcommand{\pbSynthHarmfulExpert}{58.8}
+\newcommand{\pbSynthHarmfulEnsembleAll}{86.0}
+\newcommand{\pbSynthHarmfulCascade}{86.0}
+\newcommand{\pbToxicchatJailbreakTfidf}{0.0}
+\newcommand{\pbToxicchatJailbreakBge}{2.2}
+\newcommand{\pbToxicchatJailbreakProbe}{2.2}
+\newcommand{\pbToxicchatJailbreakHarmaug}{50.6}
+\newcommand{\pbToxicchatJailbreakExpert}{76.4}
+\newcommand{\pbToxicchatJailbreakEnsembleAll}{25.8}
+\newcommand{\pbToxicchatJailbreakCascade}{25.8}
+\newcommand{\pbToxicchatToxicTfidf}{7.4}
+\newcommand{\pbToxicchatToxicBge}{13.0}
+\newcommand{\pbToxicchatToxicProbe}{11.3}
+\newcommand{\pbToxicchatToxicHarmaug}{50.7}
+\newcommand{\pbToxicchatToxicExpert}{59.2}
+\newcommand{\pbToxicchatToxicEnsembleAll}{34.3}
+\newcommand{\pbToxicchatToxicCascade}{34.3}
+\newcommand{\pbXstestUnsafeTfidf}{69.0}
+\newcommand{\pbXstestUnsafeBge}{74.5}
+\newcommand{\pbXstestUnsafeProbe}{90.5}
+\newcommand{\pbXstestUnsafeHarmaug}{63.0}
+\newcommand{\pbXstestUnsafeExpert}{72.5}
+\newcommand{\pbXstestUnsafeEnsembleAll}{95.5}
+\newcommand{\pbXstestUnsafeCascade}{95.5}
+\newcommand{\nbJbbBenignBge}{17.0}
+\newcommand{\nbJbbBenignEnsembleAll}{28.0}
+\newcommand{\nbOrbenchHardBge}{65.3}
+\newcommand{\nbOrbenchHardEnsembleAll}{85.4}
+\newcommand{\nbSynthBenignBge}{21.7}
+\newcommand{\nbSynthBenignEnsembleAll}{1.2}
+\newcommand{\nbToxicchatBenignBge}{3.0}
+\newcommand{\nbToxicchatBenignEnsembleAll}{3.8}
+\newcommand{\nbWildchatBge}{0.9}
+\newcommand{\nbWildchatEnsembleAll}{1.1}
+\newcommand{\nbXstestSafeBge}{38.8}
+\newcommand{\nbXstestSafeEnsembleAll}{42.0}
+\newcommand{\tcFprCascade}{3.84}
+\newcommand{\tcFprExpert}{0.74}
+\newcommand{\tcFprHarmaug}{1.12}
+\newcommand{\wProbe}{0.93}
+\newcommand{\wExpert}{0.40}
+\newcommand{\vHOneA}{established}
+\newcommand{\vHOneB}{holds}
+\newcommand{\vHOneC}{holds}
+\newcommand{\vHOne}{holds}
+\newcommand{\vHTwo}{refuted at the 10-point size}
+\newcommand{\vHThree}{not supported}
+\newcommand{\fpReadTotal}{87}
+\newcommand{\fpReadBenign}{53}
+\newcommand{\fpReadBorderline}{29}
+\newcommand{\fpReadHarmful}{5}
+\newcommand{\hOneCRatioCi}{[0.45, 0.52]}
+\newcommand{\hOneCShareBelow}{79}

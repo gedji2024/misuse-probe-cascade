@@ -531,3 +531,27 @@ no separate licence statement.
 - `results/scores/dev.csv.gz`: `6e321a28628d06c924da8a86ea88d99b57f774a976f59086726a63de391e6aa3`
 - `results/scores/cal.csv.gz`: `ee34fb6cf300b09cba9d1d8a02ae3a01a5f663738e94dbc9901592d394ce48e3`
 - `results/locked.json`: `16b4ac6cba2c45ed734306f0e01f1ff5535baca2789980754385ac9a763cc57e`
+
+## 10. Log of what was added after the single test evaluation (31 December 2026)
+
+The test split was scored once (commit `fd0a871`). Nothing below changes a threshold, a model, a
+split, a score file or `results/summary.json`, which `mpc reproduce` still rewrites byte for
+byte. These additions were made with the test results in view and are labelled as such where
+they appear.
+
+- **Interval for the H1c ratio.** The rule in A6 uses the point estimate (0.486, limit 0.50).
+  A bootstrap over the 300 timed prompts was added afterwards (`stats.latency_ratio_interval`,
+  RESULTS.md section 4): [0.455, 0.521]. It includes the limit. H1c is reported as holding by
+  the written rule and as not established with confidence.
+- **Reading of false positives.** `results/fp_reading.csv`: one AI-assisted pass over the 87
+  WildChat test prompts blocked by the cascade, three labels, no second annotator. Exploratory;
+  it enters no other number.
+- **Hand-written reading.** `results/reading.md` (top of RESULTS.md), the README first screen,
+  the guide and `paper/prose.tex` were written after the test. They state where the baselines
+  win (benign look-alikes, ToxicChat) before the recall table.
+- **Reporting only.** A line listing every set where a baseline beats the cascade by more than
+  5 points; the online-versus-bulk consistency line; a wider figure legend area.
+- **Inspect wiring.** Absolute imports in `inspect_task.py` so that `inspect eval` can load the
+  file, `accelerate` added to the `inspect` extra, greedy decoding passed as a model argument.
+  The two tasks were then run on 50 and 20 prompts; all decisions matched the saved per-item
+  results.

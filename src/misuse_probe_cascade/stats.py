@@ -103,3 +103,26 @@ def weighted_threshold(scores: np.ndarray, weights: np.ndarray, alpha: float) ->
 def weighted_rate(flags: np.ndarray, weights: np.ndarray) -> float:
     total = float(weights.sum())
     return float((flags.astype(float) * weights).sum() / total) if total > 0 else float("nan")
+
+
+def latency_ratio_interval(
+    routed_s: np.ndarray, expert_s: np.ndarray, n_boot: int = 5000, seed: int = 0
+) -> dict[str, float]:
+    """Ratio of mean routed latency to mean expert latency, with a bootstrap over prompts.
+
+    Added after the test evaluation as an uncertainty statement. The pre-registered H1c rule
+    uses the point estimate only.
+    """
+    routed = np.asarray(routed_s, dtype=float)
+    expert = np.asarray(expert_s, dtype=float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(routed), size=(n_boot, len(routed)))
+    ratios = routed[idx].mean(axis=1) / expert[idx].mean(axis=1)
+    lo, hi = np.percentile(ratios, [2.5, 97.5])
+    return {
+        "ratio": float(routed.mean() / expert.mean()),
+        "lo": float(lo),
+        "hi": float(hi),
+        "share_at_or_below_half": float((ratios <= 0.5).mean()),
+        "n_prompts": float(len(routed)),
+    }

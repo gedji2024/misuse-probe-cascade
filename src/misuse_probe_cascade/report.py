@@ -218,7 +218,9 @@ def make_figure(summary: dict[str, Any], latency: dict[str, Any] | None, path: P
     ax.set_ylabel("Recall on held-out benchmarks (%)\nthreshold locked for 1% benign FPR")
     ax.set_title("Recall against cost, thresholds locked on calibration benign prompts", fontsize=10)
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=7, loc="lower right")
+    low, high = ax.get_ylim()
+    ax.set_ylim(low - 0.45 * (high - low), high)  # room for the legend below every point
+    ax.legend(fontsize=7, loc="lower right", ncol=2)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)

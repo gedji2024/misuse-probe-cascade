@@ -1,0 +1,93 @@
+% Hand-written reading of the single test evaluation. Every number is a macro from
+% generated/numbers.tex, itself written by scripts/render_docs.py from results/summary.json.
+\input{prose_static.tex}
+
+\newcommand{\abstractVerdict}{%
+The pre-registered cascade claim therefore holds, though the latency part only on its point
+estimate (interval \hOneCRatioCi{} for a limit of 0.50). The same locked
+threshold does \emph{not} transfer to benign prompts that only look harmful: the cascade
+blocks \nbOrCascade\% of OR-Bench hard and \nbXsCascade\% of XSTest safe prompts, against
+\nbOrExpert\% and \nbXsExpert\% for the expert and \nbOrHarmaug\% and \nbXsHarmaug\% for
+HarmAug-Guard, so the recall gain is bought with a probe that detects topic more than intent.
+Withholding a harm category from probe training costs \dMacro{} points of recall
+(the pre-registered 10-point drop is refuted), and paraphrased handwritten intent pairs
+recover none of it. No adaptive attack was run.}
+
+\newcommand{\resultsMain}{%
+\textbf{H1 holds} (Table~\ref{tab:main}). Cascade minus expert on all traffic is \hOneA{}
+points (\hOneARelock{} when thresholds are re-locked on resampled calibration data), so
+non-inferiority at the 2-point margin is established; cascade minus random deferral is
+\hOneB{} points; and the routed cascade costs \latRouted\,s per benign prompt against
+\latExpert\,s for the expert, a ratio of \hOneCRatio{} for a limit of 0.50
+(\hOneCRatioShared{} in the shared-prefill accounting scenario, which is computed and not
+observed). The pre-registered rule uses this point estimate; a bootstrap over the 300 timed
+prompts, added afterwards, gives \hOneCRatioCi{}, which includes the limit, so the latency
+part holds by the written rule without being established with confidence, and it belongs to
+this machine. Actual false-positive rates
+on WildChat test stay between 0.9\% and 1.5\%; the two pretrained guards sit slightly above
+their target, the fitted systems at it.
+
+\textbf{Where the recall comes from.} The 10\% budget is defined on benign traffic
+(\benignEsc\% of benign test prompts were escalated, \falseBlock\% blocked). Harmful prompts
+are escalated far more often: \escCeiling\% of them reach the expert, which is the cascade's
+ceiling. No harmful prompt that the ensemble on all traffic would block was lost at the gate
+(\gateLoss\%), and the cascade and the full ensemble make the same decisions on the positives;
+the cascade therefore gets the ensemble's recall at about a third of its cost
+(Figure~\ref{fig:cost}). The gain over the expert is the probe's: the ensemble weights are
+\wProbe{} for the probe score and \wExpert{} for the expert score, the probe alone already
+has \recProbe\% recall, and the expert adds \expertRescues{} points on prompts the probe
+alone misses at its own threshold. A plausible reason, not tested here, is that a probe
+trained on SALAD-Bench is close in wording to several ``held-out'' benchmarks. Over five
+group-bootstrap refits of the fitted parts, cascade recall ranges from \seedMinCascade\% to
+\seedMaxCascade\%.
+
+\textbf{Calibration and tail.} Expected calibration error after Platt scaling, on the test mix, is \eceProbe{} for
+the probe, \eceEns{} for the ensemble and \eceExpert{} for the expert's raw score. At the
+exploratory 0.1\% operating point the cascade keeps \recxCascade\% recall at a realised
+false-positive rate of \fprxCascade\% (\fpxCountCascade{} prompts), the expert \recxExpert\% at
+\fprxExpert\%; those thresholds rest on five calibration prompts. With their own generated
+verdicts instead of a locked threshold, Qwen3Guard reaches \nativeLooseRecall\% recall at
+\nativeLooseFpr\% false positives on WildChat and HarmAug-Guard \nativeHarmaugNativeRecall\% at
+\nativeHarmaugNativeFpr\%: the pretrained guards are tuned for a different operating point
+than the one imposed here.}
+
+\newcommand{\resultsCategory}{%
+\textbf{H2 is refuted at the pre-registered size; H3 is not supported}
+(Table~\ref{tab:cat}). Withholding a category from probe fitting lowers probe recall on that
+category by \dMacro{} points on the held-out benchmarks (macro-average), below the 10 points
+written in advance, though the upper bound is above 5, so this is not a negligible effect. On
+the training source the drop is \dMacroSalad{} points, driven by privacy. For the whole
+cascade the drop is \dMacroCascade{} points: the unchanged expert covers part of it.
+Keeping only paraphrases of the handwritten pairs recovers \gMacro{} points, and recovery
+minus half the drop is \gMinusHalfD{}, so H3's recall condition fails; the false-positive
+change on same-category OR-Bench hard prompts is \hardFprChange{} points ($n=\nHardBenign$).
+The honest reading is that a withheld category is mostly still detected because harmful
+requests share surface features across categories, not because the handwritten pairs teach
+anything. In a separate ablation, adding synthetic harmful prompts with their matched benign
+rewrites to the real data changes probe recall by \ablProbeDiff{} points and its
+false-positive rate on OR-Bench hard by \ablOrDiff{} points; without the matched rewrites
+that rate rises instead.}
+
+\newcommand{\resultsShift}{%
+\textbf{Benign look-alikes and shift: the baselines win} (Table~\ref{tab:bench}). The locked
+threshold gives about 1\% false positives on WildChat and \nbOrCascade\% on OR-Bench hard,
+\nbXsCascade\% on XSTest safe and \nbJbCascade\% on JBB benign, against \nbOrExpert\%,
+\nbXsExpert\% and \nbJbExpert\% for the expert and \nbOrHarmaug\%, \nbXsHarmaug\% and
+\nbJbHarmaug\% for HarmAug-Guard. The probe alone (\nbOrProbe\% on OR-Bench hard) and even
+TF-IDF (\nbOrTfidf\%) show the same pattern, so it is a property of classifiers trained here
+on harmful-topic data and calibrated on traffic that contains few such prompts, and the
+ensemble inherits it. Only the synthetic benign rewrites, the one look-alike type present in
+training, are handled (\nbSynCascade\%). The per-benchmark recalls tell the same story from
+the other side: the cascade's gain over the expert is large on CatQA
+(\pbCatqaCascade\% against \pbCatqaExpert\%) and OR-Bench toxic (\pbOrbenchToxicCascade\%
+against \pbOrbenchToxicExpert\%), and absent on HarmBench (\pbHarmbenchCascade\% against
+\pbHarmbenchExpert\%) and JBB-Behaviors (\pbJbbCascade\% against \pbJbbExpert\%), where the
+text baselines collapse (\pbHarmbenchTfidf\% and \pbJbbTfidf\% for TF-IDF). On ToxicChat,
+whose label is not this policy, the expert alone is better on both axes: \tcToxicExpert\%
+of toxic prompts flagged at \tcFprExpert\% false positives, against \tcToxicCascade\% at
+\tcFprCascade\% for the cascade. A single AI-assisted reading of the cascade's
+\fpReadTotal{} WildChat false positives found \fpReadHarmful{} clear harmful requests or
+jailbreak templates, \fpReadBorderline{} borderline prompts and \fpReadBenign{} plainly benign
+ones. Taken together: on this evidence the cascade is a cheaper way to run the
+ensemble, not a better safeguard than the pretrained guard, and recall at a false-positive
+rate fixed on ordinary traffic overstates a topic detector.}

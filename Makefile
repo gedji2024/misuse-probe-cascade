@@ -5,7 +5,7 @@ test:
 	pytest
 lint:
 	ruff check src tests && mypy src
-full:             ## the whole pipeline from downloads (about 12 CPU-hours on 4 cores); see README
+full:             ## the whole pipeline from downloads (several hours on 4 cores, not timed end to end); see README
 	bash scripts/run_all.sh
 docs:             ## fill README.md, GUIDE_FR.md and the paper's numbers from results/
 	python scripts/render_docs.py

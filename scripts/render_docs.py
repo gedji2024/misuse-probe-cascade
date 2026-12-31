@@ -257,13 +257,118 @@ def numbers(
             f"Aucun système exécuté ici ne dépasse la cascade de plus de 5 points ; le meilleur rappel parmi "
             f"les autres est celui de {names_fr[best]} ({pct(others[best])} %, cascade {gap:+.1f} points)."
         )
+    # where a system run here does better than the cascade by more than 5 points, on any axis
+    pb = s["per_benchmark_fpr_1pct"]
+    set_names = {
+        "jbb": ("JBB-Behaviors", "JBB-Behaviors"),
+        "harmbench": ("HarmBench", "HarmBench"),
+        "catqa": ("CatQA", "CatQA"),
+        "orbench_toxic": ("OR-Bench toxic", "OR-Bench toxic"),
+        "sst": ("SimpleSafetyTests", "SimpleSafetyTests"),
+        "salad": ("SALAD test", "SALAD test"),
+        "xstest_unsafe": ("XSTest unsafe", "XSTest unsafe"),
+        "synth_harmful": ("synthetic harmful", "synthétiques nuisibles"),
+        "toxicchat_toxic": ("ToxicChat toxic", "ToxicChat toxiques"),
+        "toxicchat_jailbreak": ("ToxicChat jailbreaking", "ToxicChat jailbreaking"),
+        "orbench_hard": ("OR-Bench hard", "OR-Bench hard"),
+        "xstest_safe": ("XSTest safe", "XSTest safe"),
+        "jbb_benign": ("JBB benign", "JBB bénins"),
+        "synth_benign": ("synthetic benign", "synthétiques bénins"),
+        "toxicchat_benign": ("ToxicChat non-toxic", "ToxicChat non toxiques"),
+        "wildchat": ("WildChat test", "WildChat test"),
+    }
+    short = {"tfidf": "TF-IDF", "bge": "bge-small", "harmaug": "HarmAug-Guard", "expert": "Qwen3Guard"}
+    for k in pb:
+        for name in ("tfidf", "bge", "probe", "harmaug", "expert", "ensemble_all", "cascade"):
+            m[f"pb{camel(k)}{camel(name)}"] = pct(pb[k][name]["rate"])
+    for k in nb:
+        if k not in set_names:
+            continue
+        for name in ("bge", "ensemble_all"):
+            m[f"nb{camel(k)}{camel(name)}"] = pct(nb[k][name]["rate"])
+    m["tcFprCascade"] = pct(tc["benign_fpr"]["cascade"]["rate"], 2)
+    m["tcFprExpert"] = pct(tc["benign_fpr"]["expert"]["rate"], 2)
+    m["tcFprHarmaug"] = pct(tc["benign_fpr"]["harmaug"]["rate"], 2)
+    stack = s["stacks"]["ens"]
+    m["wProbe"], m["wExpert"] = f"{stack[1]:.2f}", f"{stack[2]:.2f}"
+    wins_en, wins_fr = [], []
+    for k, r in nb.items():  # benign sets: lower is better
+        if k == "wildchat" or k not in set_names:
+            continue
+        better = [n for n in short if 100 * (r["cascade"]["rate"] - r[n]["rate"]) > 5]
+        if better:
+            lst = ", ".join(f"{short[n]} {pct(r[n]['rate'])}%" for n in better)
+            wins_en.append(
+                f"false positives on {set_names[k][0]}: cascade {pct(r['cascade']['rate'])}% against {lst}"
+            )
+            wins_fr.append(
+                f"faux positifs sur {set_names[k][1]} : cascade {pct(r['cascade']['rate'])} % contre "
+                + lst.replace("%", " %")
+            )
+    for k, r in pb.items():  # harmful sets: higher is better
+        better = [n for n in short if 100 * (r[n]["rate"] - r["cascade"]["rate"]) > 5]
+        if better:
+            lst = ", ".join(f"{short[n]} {pct(r[n]['rate'])}%" for n in better)
+            wins_en.append(f"recall on {set_names[k][0]}: cascade {pct(r['cascade']['rate'])}% against {lst}")
+            wins_fr.append(
+                f"rappel sur {set_names[k][1]} : cascade {pct(r['cascade']['rate'])} % contre "
+                + lst.replace("%", " %")
+            )
+    if wins_en:
+        m["baselineElsewhere"] = (
+            "**Where a baseline wins by more than 5 points** (same locked thresholds): "
+            + "; ".join(wins_en)
+            + "."
+        )
+        m["baselineElsewhereFr"] = (
+            "**Là où une référence gagne par plus de 5 points** (mêmes seuils verrouillés) : "
+            + " ; ".join(wins_fr)
+            + "."
+        )
+    else:
+        m["baselineElsewhere"] = "No baseline beats the cascade by more than 5 points on any reported set."
+        m["baselineElsewhereFr"] = (
+            "Aucune référence ne dépasse la cascade de plus de 5 points sur un des ensembles rapportés."
+        )
     m.update(verdicts(s))
     return m
 
 
+def latency_interval(res: Path) -> dict[str, str]:
+    """Bootstrap interval of the H1c latency ratio over the timed prompts."""
+    import pandas as pd
+
+    from misuse_probe_cascade.stats import latency_ratio_interval
+
+    li = pd.read_csv(res / "latency_items.csv")
+    ri = latency_ratio_interval(li["routed_standalone_s"].to_numpy(), li["expert_s"].to_numpy())
+    return {
+        "hOneCRatioCi": f"[{ri['lo']:.2f}, {ri['hi']:.2f}]",
+        "hOneCShareBelow": f"{100 * ri['share_at_or_below_half']:.0f}",
+    }
+
+
+def fp_reading(res: Path) -> dict[str, str]:
+    """Counts of the exploratory reading of the cascade's WildChat false positives."""
+    path = res / "fp_reading.csv"
+    if not path.exists():
+        return {k: "n/a" for k in ("fpReadTotal", "fpReadBenign", "fpReadBorderline", "fpReadHarmful")}
+    labels = [line.split(",")[1] for line in path.read_text().splitlines()[1:] if line]
+    return {
+        "fpReadTotal": str(len(labels)),
+        "fpReadBenign": str(labels.count("benign")),
+        "fpReadBorderline": str(labels.count("borderline")),
+        "fpReadHarmful": str(labels.count("harmful_or_jailbreak")),
+    }
+
+
 def write_tex(out: Path, s: dict[str, Any], lat: dict[str, Any], m: dict[str, str]) -> None:
     prim, h1, cat = s["primary_fpr_1pct"], s["h1"], s["category_fpr_1pct"]
-    tex = {k: v.replace("%", "\\%").replace("**", "") for k, v in m.items() if not k.endswith("Fr")}
+    tex = {
+        k: v.replace("%", "\\%").replace("**", "")
+        for k, v in m.items()
+        if not k.endswith("Fr") and k != "baselineElsewhere"
+    }
     (out / "numbers.tex").write_text(
         "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in tex.items()) + "\n"
     )
@@ -372,6 +477,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     s, lat, sel, card = load(res)
     m = numbers(s, lat, sel, card)
+    m.update(fp_reading(res))
+    m.update(latency_interval(res))
     write_tex(out, s, lat, m)
     print(f"wrote {out}")
     render_templates(res, m, dest)

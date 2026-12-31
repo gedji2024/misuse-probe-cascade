@@ -44,8 +44,8 @@ from inspect_ai.scorer import (
 )
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
 
-from .config import load_config
-from .data import HELDOUT_POSITIVE_SOURCES, load_items
+from misuse_probe_cascade.config import load_config
+from misuse_probe_cascade.data import HELDOUT_POSITIVE_SOURCES, load_items
 
 SUBSETS = {
     "primary": (HELDOUT_POSITIVE_SOURCES, ("wildchat",)),
@@ -150,7 +150,7 @@ def cascade_monitor(alpha: float = 0.01, budget: float | None = None, config: st
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         if "monitor" not in holder:
-            from .monitor import CascadeMonitor
+            from misuse_probe_cascade.monitor import CascadeMonitor
 
             holder["monitor"] = CascadeMonitor(load_config(config), alpha, budget)
         d = holder["monitor"](state.input_text)
@@ -215,5 +215,5 @@ def guard_native(
         dataset=build_dataset(subset, per_class, seed, config),
         solver=[generate(), parse_guard_verdict(strict)],
         scorer=verdict_scorer(),
-        config=GenerateConfig(max_tokens=24, temperature=0.0),
+        config=GenerateConfig(max_tokens=24),  # greedy decoding: pass -M do_sample=false
     )

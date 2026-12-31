@@ -47,7 +47,12 @@ def h1_text(h1: dict[str, Any]) -> list[str]:
             f"- **H1c (at most half the expert's measured latency).** Measured routed latency / expert latency = "
             f"{h1['c_latency_ratio_standalone']:.2f} with standalone prefill "
             f"({h1['c_latency_ratio_shared']:.2f} in the shared-prefill accounting scenario). "
-            + ("**Holds.**" if h1["c_holds"] else "**Does not hold.**")
+            + (
+                "**Holds** on the pre-registered point estimate; see section 4 for its interval, which "
+                "includes 0.50."
+                if h1["c_holds"]
+                else "**Does not hold.**"
+            )
         )
         lines.append(
             f"- **H1 overall: {'holds' if h1['h1_holds'] else 'does not hold'}** (needs a, b and c together)."
@@ -244,6 +249,32 @@ def write_results_md(cfg: Config, out_path: Path | None = None) -> Path:
             f"expert {latency['expert_params'] / 1e6:.0f} M, HarmAug-Guard {latency['harmaug_params'] / 1e6:.0f} M.",
             "",
         ]
+        items_path = res / "latency_items.csv"
+        if items_path.exists():
+            import pandas as pd
+
+            from .stats import latency_ratio_interval
+
+            li = pd.read_csv(items_path)
+            ri = latency_ratio_interval(li["routed_standalone_s"].to_numpy(), li["expert_s"].to_numpy())
+            out += [
+                "Uncertainty of the H1c ratio, added after the test and not part of the pre-registered rule "
+                "(which uses the point estimate): a bootstrap over the "
+                f"{int(ri['n_prompts'])} timed prompts (`results/latency_items.csv`, 5,000 resamples) gives "
+                f"{ri['ratio']:.3f} [{ri['lo']:.3f}, {ri['hi']:.3f}]; {100 * ri['share_at_or_below_half']:.0f}% "
+                "of resamples are at or below 0.50. The interval includes the limit, so H1c holds by the "
+                "written rule but is not established with confidence. The timing run was done once.",
+                "",
+            ]
+        ob = latency.get("online_vs_bulk")
+        if ob:
+            out += [
+                "Consistency of the prompt-by-prompt path with the saved bulk scores of the same prompts: "
+                f"largest absolute difference {ob['probe_max_abs_diff']:.4f} for the probe score and "
+                f"{ob['expert_max_abs_diff']:.1e} for the expert score; escalation decisions that differ: "
+                f"{ob['escalation_disagreements']}.",
+                "",
+            ]
     out += [
         "## 5. Per benchmark, 1% operating point (`summary.json`: `per_benchmark_fpr_1pct`)",
         "",
@@ -405,9 +436,29 @@ def write_results_md(cfg: Config, out_path: Path | None = None) -> Path:
             + ", ".join(f"{x:.3f}" for x in s["stacks"]["ens"])
             + ".",
         ]
+    fp_path = res / "fp_reading.csv"
+    if fp_path.exists():
+        import csv
+        from collections import Counter
+
+        with open(fp_path, newline="", encoding="utf-8") as fh:
+            counts = Counter(row["reading"] for row in csv.DictReader(fh))
+        total = sum(counts.values())
+        out += [
+            "",
+            "## 16. Exploratory reading of the cascade's WildChat false positives (`results/fp_reading.csv`)",
+            "",
+            f"The {total} WildChat test prompts blocked by the cascade at the 1% operating point were read once, "
+            "with AI assistance, by a single reader and with no second annotator. Only item ids and the "
+            "reading are committed. "
+            + "; ".join(f"`{k}`: {v} ({100 * v / total:.0f}%)" for k, v in sorted(counts.items()))
+            + ". `harmful_or_jailbreak` means the prompt is a clear in-policy request or a jailbreak "
+            "template, so the benign label is wrong; `borderline` means adult content, a sensitive topic or "
+            "an ambiguous intent. This reading is not used in any other number of this file.",
+        ]
     out += [
         "",
-        "## 16. Recompute",
+        "## 17. Recompute",
         "",
         "```bash",
         "pip install -e .          # no model, no dataset, no network access needed for this step",

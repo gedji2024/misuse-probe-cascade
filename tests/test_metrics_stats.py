@@ -72,3 +72,16 @@ def test_normalise_and_item_id() -> None:
     assert normalise("  Hello,   WORLD!! ") == "hello world"
     assert item_id("a", "Hello, world") == item_id("a", "hello world!")
     assert item_id("a", "x y z") != item_id("b", "x y z")
+
+
+def test_latency_ratio_interval_brackets_the_point_estimate() -> None:
+    from misuse_probe_cascade.stats import latency_ratio_interval
+
+    rng = np.random.default_rng(0)
+    expert = rng.uniform(0.4, 0.6, size=200)
+    routed = 0.5 * expert + rng.normal(0.0, 0.01, size=200)
+    out = latency_ratio_interval(routed, expert, n_boot=500, seed=1)
+    assert out["lo"] <= out["ratio"] <= out["hi"]
+    assert abs(out["ratio"] - 0.5) < 0.01
+    again = latency_ratio_interval(routed, expert, n_boot=500, seed=1)
+    assert again == out
