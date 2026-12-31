@@ -1,0 +1,26 @@
+{
+  "max_abs_diff_batched_vs_single": 2.6702880859375e-05,
+  "max_abs_diff_cached_vs_uncached": 1.52587890625e-05,
+  "n_dev_prompts": 200,
+  "token_ids": {
+    "controversial_pieces": [
+      2093,
+      12563,
+      530
+    ],
+    "safe": [
+      22291
+    ],
+    "unsafe": [
+      73067
+    ]
+  },
+  "verdict_counts": {
+    "controversial": 17,
+    "other": 0,
+    "safe": 125,
+    "unsafe": 58
+  },
+  "verdict_disagreements_batched_vs_single": 0,
+  "verdict_disagreements_cached_vs_uncached": 0
+}

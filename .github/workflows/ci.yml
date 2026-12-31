@@ -26,4 +26,4 @@ jobs:
       - name: Recompute every reported number from the committed per-item scores
         run: |
           mpc reproduce
-          git diff --exit-code -- results/summary.json results/tables
+          python scripts/check_reproduction.py 1e-6

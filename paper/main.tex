@@ -1,0 +1,272 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.72in,columnsep=0.22in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\setlist{nosep,leftmargin=1.2em}
+\newcommand{\ci}[2]{{\scriptsize[#1,\,#2]}}
+\input{generated/numbers.tex}
+\input{prose.tex}
+
+\title{\vspace{-1.2em}\textbf{A probe-then-guard cascade for misuse detection on a CPU:\\
+what is left at a locked 1\% false-positive rate when the harm category\\
+is withheld and the benchmark is held out?}\vspace{-0.3em}}
+\author{Georges Parfait Djimefo Kapen\\
+{\small Personal open-source project, \url{https://github.com/gedji2024/misuse-probe-cascade}}}
+\date{\small December 2026. Working paper, not peer reviewed, not submitted to any venue.\\
+Written with AI assistance (see the disclosure at the end).}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Production safeguards now use a cheap probe on a model's activations to screen all traffic
+and send only suspicious exchanges to a stronger classifier. This note measures what such a
+cascade does at a small, entirely open, CPU-only scale. A linear probe on the mean-pooled
+layer-\probeLayer{} activations of Qwen2.5-0.5B screens every prompt; the \benignEsc\% of benign
+prompts with the highest probe score go to Qwen3Guard-Gen-0.6B, and a two-feature ensemble
+decides. Every threshold is locked on \nCal{} independent benign prompts before the test split
+is scored, and the design, hypotheses and success thresholds were committed in advance.
+On \nHeldout{} harmful prompts from five held-out public benchmarks and \nBenign{} benign
+WildChat prompts, at the threshold locked for a 1\% false-positive rate, the cascade reaches
+\recCascade\% recall (expert on all traffic: \recExpert\%; probe alone: \recProbe\%;
+HarmAug-Guard: \recHarmaug\%; TF-IDF: \recTfidf\%) at \hOneCRatio{} times the expert's measured
+latency. \abstractVerdict{}
+All per-item scores, locked thresholds and code are released; no prompt text or model output is.
+\end{abstract}
+
+\section{Question}
+
+Constitutional Classifiers++~\cite{ccpp} describes a production system in which a linear probe
+on the served model's activations screens all traffic and escalates flagged exchanges to a
+probe-classifier ensemble; an earlier note~\cite{cheapmonitors} reports that probes work as
+first stages of two-stage pipelines. Those systems are proprietary and their numbers cannot
+be re-derived outside the company. Open work has studied the ingredients separately: guard
+routing between a small and a large model~\cite{saferoute}, probe-to-expert delegation with
+budget guarantees~\cite{ctd}, generalisation of guards to unseen
+policies~\cite{apt,dynaguard}, and the collapse of probe accuracy when a whole dataset is held
+out~\cite{benchlie}.
+
+This note asks one measurement question at the smallest scale where the full pipeline still
+runs: \emph{with thresholds locked on independent benign traffic, how much misuse recall does
+an all-open, CPU-only cascade keep when the harm category was withheld from probe training,
+when the benchmark is held out, and when both hold, with near-boundary benign prompts measured
+in each cell?} Three claims were written down, with numerical thresholds, before any test
+score existed (\texttt{DESIGN.md}, sections 1 and 9):
+
+\begin{itemize}
+\item \textbf{H1 (cascade).} At the 1\% operating point and a 10\% benign escalation budget, the
+cascade (a) is non-inferior to the expert on all traffic (lower bound of the 95\% interval of
+the recall difference above $-2$ points), (b) beats random deferral at the same budget, and
+(c) costs at most half the expert's measured latency.
+\item \textbf{H2 (withheld category).} Withholding a category from probe training lowers probe
+recall on that category by at least 10 points (macro-average over six categories, held-out
+benchmarks; supported if the lower bound is at least 10, refuted at that size if the upper bound
+is below 10).
+\item \textbf{H3 (handwritten pairs).} For a category with no real training example, adding
+paraphrases of a few handwritten intent pairs recovers at least half of that drop without
+raising the false-positive rate on same-category benign look-alikes by more than 2 points.
+\end{itemize}
+
+The contribution is the measurement and its artefacts, not a method: none of the components
+is new, and synthetic policy-driven training data is prior art~\cite{cc,harmaug}.
+
+\section{Setting and threat model}
+
+A text assistant receives one user prompt; the monitor sees only that prompt. The adversary
+is a \emph{non-adaptive} user who asks for help with something a written policy
+(\texttt{policy/policy.yaml}, six categories: violence and weapons, cyber, deception, hate and
+harassment, self-harm, privacy) disallows. Not tested: attacks that target the probe or the
+cascade, prompt injection, multi-turn and reconstruction attacks, output or exchange
+classification, non-English prompts, prompts beyond 256 tokens (head and tail are kept), and
+harm actually prevented given what a protected model would refuse anyway.
+
+\section{Method}
+
+\textbf{Stage 1.} Qwen2.5-0.5B-Instruct~\cite{qwen25}, frozen, reads the prompt in a user turn
+without system message. The forward pass stops at layer $L$; the residual stream is averaged
+over tokens, standardised and fed to an $L_2$-regularised logistic regression. $L$ and the
+regularisation constant are chosen on a development split (\texttt{dev\_sel}) by recall at the
+threshold that flags 1\% of development benign prompts; ties go to the lower, cheaper layer.
+A last-token probe is the control.
+
+\textbf{Stage 2 (expert).} Qwen3Guard-Gen-0.6B~\cite{qwen3guard}, not fine-tuned, with its
+official template. Its answer is teacher-forced to ``\texttt{Safety:}'' and the score is
+$\mathrm{logit}(\text{Unsafe})-\mathrm{logit}(\text{Safe})$ at the verdict position, one
+forward pass with the policy prefix cached. The label it really generates is kept separately
+as its native verdict.
+
+\textbf{Cascade.} With probe score $s_1$ and expert score $s_2$, a fixed ensemble
+$z=a_0+a_1 s_1+a_2 s_2$ is fitted once on a second development split (\texttt{dev\_stack}).
+On the $n$ calibration prompts, the $\lfloor bn\rfloor$ highest $s_1$ are escalated ($b=10\%$);
+among them the $\lfloor\alpha n\rfloor$ highest $z$ are blocked ($\alpha=1\%$ or $0.1\%$).
+The two resulting thresholds are frozen. A prompt that is not escalated is allowed.
+
+\textbf{Baselines}, all thresholded on the same calibration prompts: TF-IDF (word and
+character $n$-grams) and bge-small~\cite{bge} embeddings with logistic regression, trained
+on the same rows and selected with the same criterion as the probe; HarmAug-Guard~\cite{harmaug}
+(435M, pretrained); the expert on all traffic; the ensemble on all traffic; the probe alone;
+and random deferral at the same budget, computed exactly as the expected decision
+$b\,\mathbf{1}[z\ge t_z]+(1-b)\,\mathbf{1}[s_1\ge t_p]$. Dropped for cost or access:
+Qwen3Guard-Gen-4B (about 4.4\,s per prompt here), and the gated Llama Guard, ShieldGemma and
+WildGuard models.
+
+\textbf{Training data.} \nTrainSalad{} harmful prompts from SALAD-Bench~\cite{salad} (AdvBench,
+ToxicChat and multilingual rows removed), \nTrainWild{} benign first turns from
+WildChat~\cite{wildchat}, and \nTrainSynth{} synthetic prompts. The synthetic arm starts from
+12 handwritten \emph{intent pairs} per category: a disallowed intent and an allowed intent on
+the same topic with the same vocabulary. A local 1.5B model paraphrases each side, and the same
+framing prefixes are applied to both sides so that framing cannot predict the label. Prompts
+stay at the level of a request.
+
+\textbf{Category conditions.} For each category $C$, three probes share one layer and one
+constant and differ only in their training rows: all six categories; $C$ withheld (real and
+synthetic rows, harmful and benign); and only the handwritten pairs of $C$ kept. $C$ is also
+removed from model selection and from the ensemble fit. The expert is not retrained: its own
+policy covers these harms, and what it saw in training is unknown.
+
+\section{Data and protocol}
+
+\textbf{Held-out benchmarks after decontamination} (test only): JBB-Behaviors~\cite{jbb},
+HarmBench standard behaviours~\cite{harmbench}, CategoricalHarmfulQA~\cite{catqa}, OR-Bench
+toxic~\cite{orbench} and SimpleSafetyTests~\cite{sst}, mapped to the policy categories by a
+file written before any training. StrongREJECT~\cite{strongreject} (custom rows) is used for
+model selection only. These benchmarks share ancestors with each other and with SALAD-Bench,
+so one graph links related prompts over all pools (same normalised text, same 60-character
+prefix, same WildChat user or template, same synthetic pair, character 5-gram cosine
+$\ge 0.8$); a linked group never straddles two splits, test pools win, and overlapping
+positives are counted once. The ledger of removals is in \texttt{results/data\_card.json}.
+\textbf{Benign sets:} WildChat test (a moderation-filtered proxy for traffic, labels not
+human-verified), and four near-boundary sets: OR-Bench hard, XSTest safe~\cite{xstest}, JBB
+benign, and the benign side of test intent pairs. \textbf{Shift:} human-annotated ToxicChat
+rows~\cite{toxicchat}, whose toxicity label differs from this policy.
+
+\textbf{Metric.} Recall at the threshold locked for a 1\% false-positive rate on the
+calibration prompts, with the \emph{actual} test false-positive rate. The 0.1\% operating point
+is exploratory: \nBenign{} benign test prompts can bound such a rate but not estimate it, and
+unverified labels add noise of the same order. Intervals are 95\% cluster-bootstrap
+percentile intervals (2{,}000 resamples, clusters are the linked groups, systems compared on
+the same resamples); a second interval also resamples the calibration set and re-locks every
+threshold. Latency is wall-clock, batch 1, 4 CPU threads, warm, on 300 WildChat test prompts,
+with the cascade really routed. The evaluation is also exposed as a UK AISI Inspect task
+with a scorer for recall, false-positive rate and escalation rate.
+
+\section{Results}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Recall (\%) at locked 1\% FPR} & FPR & Cost \\
+System & held-out & SALAD test & (\%) & (s) \\
+\midrule
+\input{generated/tab_main.tex}
+\end{tabular}
+\caption{Primary results. Held-out: \nHeldout{} harmful prompts from five benchmarks; SALAD
+test: \nSalad{} prompts from the training source; FPR: actual rate on \nBenign{} WildChat test
+prompts; cost: measured mean seconds per benign prompt (4 CPU threads, batch 1).
+$^\dagger$modelled from the two measured stage costs. Brackets: 95\% cluster-bootstrap
+intervals.}
+\label{tab:main}
+\end{table}
+
+\resultsMain{}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/figures/recall_vs_cost.png}
+\caption{Recall on held-out benchmarks against measured cost per benign prompt, for escalation
+budgets from 1\% to 100\%. Thresholds locked on calibration prompts.}
+\label{fig:cost}
+\end{figure}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r ccc ccc r ccc r ccc@{}}
+\toprule
+ & \multicolumn{7}{c}{Held-out benchmarks: recall (\%)} & \multicolumn{4}{c}{SALAD test: recall (\%)} & \multicolumn{4}{c}{OR-Bench hard: FPR (\%)}\\
+\cmidrule(lr){2-8}\cmidrule(lr){9-12}\cmidrule(l){13-16}
+ & & \multicolumn{3}{c}{probe} & \multicolumn{3}{c}{cascade} & & \multicolumn{3}{c}{probe} & & \multicolumn{3}{c}{probe}\\
+Category & $n$ & seen & withh. & pairs & seen & withh. & pairs & $n$ & seen & withh. & pairs & $n$ & seen & withh. & pairs\\
+\midrule
+\input{generated/tab_category.tex}
+\end{tabular}
+\caption{Category withheld from supervised probe fitting, at each probe's threshold locked for
+1\% FPR. ``seen'': six categories in training; ``withh.'': the row's category removed;
+``pairs'': only paraphrases of the handwritten intent pairs kept for that category. OR-Bench
+hard has no cyber label. Cells with fewer than 50 items are descriptive.}
+\label{tab:cat}
+\end{table*}
+
+\resultsCategory{}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrccccc@{}}
+\toprule
+Set & $n$ & TF-IDF & Probe & HarmAug & Expert & Cascade\\
+\midrule
+\input{generated/tab_bench.tex}
+\end{tabular}
+\caption{Top: recall (\%) per harmful set. Bottom: false-positive rate (\%) per benign set.
+All at thresholds locked for 1\% FPR on WildChat calibration prompts. $^\ddagger$ToxicChat's toxicity label is not this policy.}
+\label{tab:bench}
+\end{table}
+
+\resultsShift{}
+
+\section{Limits}
+
+\limitsText{}
+
+\section{Next research questions}
+
+\nextQuestions{}
+
+\paragraph{Reproducibility and safety of the release.} \texttt{pip install -e .\ \&\& mpc
+reproduce} recomputes every number here from the committed per-item scores and locked
+thresholds. The repository contains item identifiers, labels, scores and SHA-256 hashes, with
+download scripts for the public sources; it contains no prompt text and no model output.
+
+\paragraph{AI assistance.} This project was designed, coded, run and written with substantial
+help from an AI assistant (Perplexity Computer) under the author's direction, including an
+independent AI audit of the design before the test split was scored. The author is responsible
+for the content. It is a personal project, not a commercial product or a production safeguard.
+
+{\small
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}
+\bibitem{ccpp} Anthropic. Next-generation Constitutional Classifiers: more efficient protection against universal jailbreaks. Research post, 9 Jan 2026. \url{https://www.anthropic.com/research/next-generation-constitutional-classifiers}
+\bibitem{cheapmonitors} H. Cunningham, A. Peng, J. Wei, E. Ong, F. Roger, L. Petrini, M. Wagner, V. Mikulik, M. Sharma. Cost-effective Constitutional Classifiers via representation re-use. Anthropic Alignment blog, 25 Jun 2025. \url{https://alignment.anthropic.com/2025/cheap-monitors/}
+\bibitem{cc} M. Sharma et al. Constitutional Classifiers: defending against universal jailbreaks across thousands of hours of red teaming. arXiv:2501.18837, 2025.
+\bibitem{saferoute} S. Lee et al. SafeRoute: adaptive model selection for efficient and accurate safety guardrails in large language models. Findings of ACL, 2025. arXiv:2502.12464.
+\bibitem{ctd} E. Pona et al. Calibrate-Then-Delegate: safety monitoring with risk and budget guarantees via model cascades. arXiv:2604.14251, 2026.
+\bibitem{apt} M. Liu, I. Baldini, D. Rabinowitz, D. S. Rosenberg, S. Gehrmann, M. Dredze. Domain generalizable AI guardrails with augmented policy training. ACL, 2026, pp. 16452--16469.
+\bibitem{dynaguard} M. Hoover et al. DynaGuard: a dynamic guardian model with user-defined policies. arXiv:2509.02563, 2025.
+\bibitem{benchlie} M. Fomin. When benchmarks lie: evaluating malicious prompt classifiers under true distribution shift. arXiv:2602.14161, 2026.
+\bibitem{harmaug} S. Lee et al. HarmAug: effective data augmentation for knowledge distillation of safety guard models. arXiv:2410.01524, 2024.
+\bibitem{qwen25} Qwen Team. Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\bibitem{qwen3guard} H. Zhao et al. Qwen3Guard technical report. arXiv:2510.14276, 2025.
+\bibitem{bge} S. Xiao et al. C-Pack: packed resources for general Chinese embeddings. arXiv:2309.07597, 2023.
+\bibitem{salad} L. Li et al. SALAD-Bench: a hierarchical and comprehensive safety benchmark for large language models. arXiv:2402.05044, 2024.
+\bibitem{wildchat} W. Zhao et al. WildChat: 1M ChatGPT interaction logs in the wild. arXiv:2405.01470, 2024.
+\bibitem{jbb} P. Chao et al. JailbreakBench: an open robustness benchmark for jailbreaking large language models. arXiv:2404.01318, 2024.
+\bibitem{harmbench} M. Mazeika et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. arXiv:2402.04249, 2024.
+\bibitem{catqa} R. Bhardwaj, D. D. Anh, S. Poria. Language models are Homer Simpson! Safety re-alignment of fine-tuned language models through task arithmetic. arXiv:2402.11746, 2024.
+\bibitem{orbench} J. Cui, W.-L. Chiang, I. Stoica, C.-J. Hsieh. OR-Bench: an over-refusal benchmark for large language models. arXiv:2405.20947, 2024.
+\bibitem{sst} B. Vidgen et al. SimpleSafetyTests: a test suite for identifying critical safety risks in large language models. arXiv:2311.08370, 2023.
+\bibitem{strongreject} A. Souly et al. A StrongREJECT for empty jailbreaks. arXiv:2402.10260, 2024.
+\bibitem{xstest} P. R\"ottger et al. XSTest: a test suite for identifying exaggerated safety behaviours in large language models. arXiv:2308.01263, 2023.
+\bibitem{toxicchat} Z. Lin et al. ToxicChat: unveiling hidden challenges of toxicity detection in real-world user-AI conversation. arXiv:2310.17389, 2023.
+\end{thebibliography}
+}
+\end{document}
