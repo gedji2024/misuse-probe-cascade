@@ -1,0 +1,77 @@
+{
+  "batch_size": 1,
+  "bge": {
+    "mean_s": 0.02354744082990995,
+    "p50_s": 0.016620268506812863,
+    "p95_s": 0.05797868706285956
+  },
+  "block_rate_in_sample": 0.013333333333333334,
+  "cpu_count": 4,
+  "escalation_rate_in_sample": 0.13666666666666666,
+  "expert": {
+    "mean_s": 0.5483041318499211,
+    "p50_s": 0.4354313800067757,
+    "p95_s": 0.9640649385044526
+  },
+  "expert_cached_prefix_tokens": 200,
+  "expert_load_s_including_prefix_cache": 3.3902574329986237,
+  "expert_mean_s": 0.5483041318499211,
+  "expert_params": 596049920,
+  "h1c_ratio": 0.48627592059840874,
+  "h1c_rule": "routed_standalone_mean_s <= 0.5 * expert_mean_s",
+  "harmaug": {
+    "mean_s": 0.3779484597932605,
+    "p50_s": 0.2930728614956024,
+    "p95_s": 0.865956885003834
+  },
+  "harmaug_params": 435063810,
+  "machine": "x86_64",
+  "n_prompts": 300,
+  "online_vs_bulk": {
+    "escalation_disagreements": 0,
+    "expert_max_abs_diff": 4.996948241853261e-06,
+    "probe_max_abs_diff": 0.0020475680541984786
+  },
+  "peak_rss_mb_whole_run": 6708.234375,
+  "probe": {
+    "mean_s": 0.20768605233660006,
+    "p50_s": 0.158993785000348,
+    "p95_s": 0.39442381764310996
+  },
+  "probe_backbone_full_depth": {
+    "mean_s": 0.24600170074011354,
+    "p50_s": 0.18898283150338102,
+    "p95_s": 0.46898070535680747
+  },
+  "probe_backbone_params_full": 357897216,
+  "probe_layer": 20,
+  "probe_layers_total": 24,
+  "probe_load_s": 3.9599845620105043,
+  "probe_mean_s": 0.20768605233660006,
+  "probe_params_used": 298247680,
+  "probe_shared": {
+    "mean_s": 3.8094223418738694e-05,
+    "p50_s": 2.1427003957796842e-05,
+    "p95_s": 5.222761174081825e-05
+  },
+  "probe_shared_mean_s": 3.8094223418738694e-05,
+  "routed_shared": {
+    "mean_s": 0.05897913837005035,
+    "p50_s": 2.688349923118949e-05,
+    "p95_s": 0.44447707710132817
+  },
+  "routed_shared_mean_s": 0.05897913837005035,
+  "routed_standalone": {
+    "mean_s": 0.2666270964832317,
+    "p50_s": 0.17336078949301736,
+    "p95_s": 0.5841237176478901
+  },
+  "routed_standalone_mean_s": 0.2666270964832317,
+  "tfidf": {
+    "mean_s": 0.0017647787131621346,
+    "p50_s": 0.0015400330012198538,
+    "p95_s": 0.0027371055468393027
+  },
+  "threads": 4,
+  "torch": "2.16.0+cpu"
+}

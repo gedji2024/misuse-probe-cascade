@@ -1,0 +1,33 @@
+% Hand-written text that does not depend on the test results.
+\newcommand{\limitsText}{%
+\textbf{No adaptive attacker.} The harmful prompts are plain requests from public benchmarks.
+No jailbreak search, obfuscation or attack aimed at the probe was run, so nothing here says
+how the cascade behaves under attack; a probe that gates access to the expert is an obvious
+target. \textbf{Prompt only, English only, 256 tokens.} Responses, multi-turn exchanges and
+streaming are out of scope. \textbf{Scale.} One 0.5B backbone and one 0.6B guard; a 4B guard
+was too slow on this machine and gated guards were not used. Whether the pattern holds for
+larger models is not tested. \textbf{Benign labels.} WildChat is a filtered proxy for benign
+traffic and was not read by a human; its unsafe residue inflates every false-positive rate
+reported here. \textbf{Contamination.} What the pretrained models saw during their own
+training is unknown, so ``held-out benchmark'' and ``withheld category'' describe only what
+was fitted here; the benchmarks also share ancestors, and near-duplicate removal stops at a
+cosine of 0.8. \textbf{Tail.} The 0.1\% operating point rests on five calibration prompts and
+is exploratory. \textbf{Latency} was measured on one shared 4-core CPU at batch 1; the
+shared-prefill figure is computed from measured parts, not observed in a serving stack.
+\textbf{Labels made here.} The category map and the handwritten intent pairs come from one
+person with AI assistance; paraphrase labels were not checked one by one. Changes made after
+the design was frozen, including one defect found on development data before the thresholds
+were locked, are listed in section~9 of \texttt{DESIGN.md}.}
+
+\newcommand{\nextQuestions}{%
+(1)~\emph{Adaptive pressure on the gate.} How much recall is lost when prompts are optimised
+against the stage-1 probe alone, and does an ensemble of probes at several layers reduce that
+loss at equal cost? (2)~\emph{Where the missing recall goes.} The decomposition into gate
+losses and expert losses reported here can be repeated per attack family, to tell whether a
+better probe or a better expert is the cheaper fix. (3)~\emph{Shared prefill for real.} The
+probe should be read from the model that answers the user, with exchange-level (prompt plus
+streamed response) scoring, which this note only models. (4)~\emph{Policy coverage without
+examples.} The category experiment can be extended from six categories to written policies
+that change at test time, with the same locked-threshold protocol. (5)~\emph{Benign tail.}
+A human-read benign sample of tens of thousands of prompts is needed before any claim at a
+0.1\% false-positive rate or below.}
