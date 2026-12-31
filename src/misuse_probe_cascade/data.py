@@ -457,8 +457,7 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
             "test": int(sp["synth_pairs_test"]),
         }
         comp_pairs = {
-            int(c): Counter(block.drop_duplicates("pair_id")["category"])
-            for c, block in sy.groupby("comp")
+            int(c): Counter(block.drop_duplicates("pair_id")["category"]) for c, block in sy.groupby("comp")
         }
         ymap = assign_synth_components(comp_pairs, targets, rng)
         df.loc[sy.index, "split"] = sy["comp"].map(ymap)

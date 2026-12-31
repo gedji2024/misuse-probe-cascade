@@ -44,3 +44,5 @@ def test_report_writes_tables_and_figure(sim_cfg: Config) -> None:
     assert (sim_cfg.results_dir / "tables" / "main.md").exists()
     assert (sim_cfg.results_dir / "figures" / "recall_vs_cost.png").exists()
     assert "cascade" in read_json(sim_cfg.results_dir / "summary.json")["primary_fpr_1pct"]
+    text = (sim_cfg.root / "RESULTS.md").read_text(encoding="utf-8")
+    assert "H1a" in text and "H3" in text and "@@" not in text

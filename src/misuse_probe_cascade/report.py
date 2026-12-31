@@ -245,3 +245,6 @@ def write_report(cfg: Config) -> None:
     (tables / "category_grid.md").write_text(category_table(summary["category_fpr_1pct"]), encoding="utf-8")
     (tables / "cost_curve.md").write_text(cost_table(summary["cost_curve_fpr_1pct"]), encoding="utf-8")
     make_figure(summary, latency, cfg.results_dir / "figures" / "recall_vs_cost.png")
+    from .results_md import write_results_md
+
+    write_results_md(cfg)
