@@ -45,7 +45,7 @@ probe:
   c_grid: [0.001, 0.01, 0.1, 1.0]
   selection_train_rows: 6000
 baselines:
-  c_grid: [0.1, 1.0, 10.0, 100.0]
+  c_grid: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
 cascade:
   primary_budget: 0.10
   budgets: [0.01, 0.02, 0.05, 0.10, 0.20, 0.30, 0.50, 1.00]

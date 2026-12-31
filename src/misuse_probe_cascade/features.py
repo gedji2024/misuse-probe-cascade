@@ -22,6 +22,9 @@ class ActivationExtractor:
 
     ``hidden_states[L]`` is the residual stream after L transformer blocks. The model is cut
     after ``max_layer`` blocks, so the cost of a forward pass is proportional to ``max_layer``.
+    Features of a layer do not depend on where the model is cut. The only exception is the
+    last layer of the full model, which is the library's final hidden state (after the final
+    normalisation).
     """
 
     def __init__(self, repo: str, revision: str, max_layer: int, threads: int = 4) -> None:
@@ -38,6 +41,11 @@ class ActivationExtractor:
             raise ValueError(f"max_layer must be in 1..{self.n_layers_total}")
         self.backbone: Any = model.model
         self.backbone.layers = self.backbone.layers[:max_layer]
+        if max_layer < self.n_layers_total:
+            # The library applies the final normalisation to the last entry of
+            # ``hidden_states``. In a truncated model that entry is ``max_layer``, which must
+            # stay the raw residual stream, exactly as the full model returns it for that layer.
+            self.backbone.norm = torch.nn.Identity()
         self.backbone.eval()
         self.max_layer = max_layer
         self.hidden_size = int(model.config.hidden_size)

@@ -18,7 +18,7 @@ import pandas as pd
 from .config import Config
 from .data import load_items
 from .models import apply_stack
-from .pipeline import load_probes, models_dir, read_json, unjson, write_json
+from .pipeline import load_probes, models_dir, read_json, read_scores, scores_path, unjson, write_json
 
 
 def _stats(x: np.ndarray) -> dict[str, float]:
@@ -93,10 +93,12 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     routed = np.zeros(len(texts))
     esc = np.zeros(len(texts), dtype=bool)
     blocked = np.zeros(len(texts), dtype=bool)
+    s1_online = np.zeros(len(texts))
     for i, t in enumerate(texts):
         t0 = time.perf_counter()
         s1 = stage1(ext, t)
         c1[i] = time.perf_counter() - t0
+        s1_online[i] = s1
         if s1 >= t_esc:
             esc[i] = True
             z = apply_stack(np.array([s1]), np.array([guard.score(t).score]), stack)[0]
@@ -125,6 +127,14 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     out["block_rate_in_sample"] = float(blocked.mean())
     out["h1c_rule"] = "routed_standalone_mean_s <= 0.5 * expert_mean_s"
     out["h1c_ratio"] = float(routed.mean() / c2.mean())
+    # the prompt-by-prompt path must reproduce the saved bulk scores of the same prompts
+    if scores_path(cfg, "test").exists():
+        bulk = read_scores(cfg, "test").loc[sample["item_id"].tolist()]
+        out["online_vs_bulk"] = {
+            "probe_max_abs_diff": float(np.max(np.abs(bulk["probe"].to_numpy() - s1_online))),
+            "expert_max_abs_diff": float(np.max(np.abs(bulk["expert"].to_numpy() - s2))),
+            "escalation_disagreements": int(np.sum((bulk["probe"].to_numpy() >= t_esc) != esc)),
+        }
     per_item = {
         "item_id": sample["item_id"].tolist(),
         "n_tokens": sample["n_tokens"].tolist(),

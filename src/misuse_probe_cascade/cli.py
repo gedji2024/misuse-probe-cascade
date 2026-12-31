@@ -26,7 +26,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--kind", choices=["qwen3guard", "harmaug"], required=True)
     p.add_argument("--splits", default="dev_sel,dev_stack,cal")
     sub.add_parser("guard-check", help="check cached, batched and uncached expert scores on dev")
-    sub.add_parser("select", help="hyper-parameter selection on dev")
+    p = sub.add_parser("select", help="hyper-parameter selection on dev")
+    p.add_argument("--baselines-only", action="store_true", help="redo only the baseline grids")
     sub.add_parser("fit", help="fit trained systems, score dev and calibration, lock thresholds")
     sub.add_parser("lock", help="re-lock thresholds from saved dev and calibration scores")
     sub.add_parser("score-test", help="score the test split (only after locking)")
@@ -68,9 +69,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         print(json.dumps(step_guard_check(cfg), indent=2))
     elif args.command == "select":
-        from .pipeline import step_select
+        from .pipeline import step_select, step_select_baselines
 
-        step_select(cfg)
+        if args.baselines_only:
+            step_select_baselines(cfg)
+        else:
+            step_select(cfg)
     elif args.command == "fit":
         from .pipeline import step_fit
 

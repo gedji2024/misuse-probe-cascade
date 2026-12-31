@@ -312,6 +312,50 @@ def _grid_pick(results: list[dict[str, Any]]) -> dict[str, Any]:
     return sorted(results, key=lambda r: (-round(r["criterion"], 6), r.get("layer", 0), r["c"]))[0]
 
 
+def _select_baselines(
+    cfg: Config,
+    items: pd.DataFrame,
+    full: np.ndarray,
+    dev: np.ndarray,
+    emb: dict[str, np.ndarray],
+    out: dict[str, Any],
+) -> None:
+    """Regularisation grid of the two text baselines on dev_sel (same criterion as the probe)."""
+    y = items["label"].to_numpy()
+    ids = items["item_id"].to_numpy()
+    b_grid = [float(v) for v in cfg["baselines"]["c_grid"]]
+    texts = items["text"].to_numpy()
+    res = []
+    for c in b_grid:
+        pipe = fit_tfidf(texts[full].tolist(), y[full], c)
+        crit = dev_criterion(items, dev, pipe.decision_function(texts[dev].tolist()))
+        res.append({"c": c, "criterion": crit})
+        print(f"[select] tfidf C={c} criterion={crit:.4f}", flush=True)
+    out["grids"]["tfidf"] = res
+    out["tfidf"] = _grid_pick(res)
+
+    etr = np.stack([emb[i] for i in ids[full]])
+    edv = np.stack([emb[i] for i in ids[dev]])
+    res = []
+    for c in b_grid:
+        lr = fit_embedding_lr(etr, y[full], c)
+        crit = dev_criterion(items, dev, lr.decision_function(edv))
+        res.append({"c": c, "criterion": crit})
+        print(f"[select] bge C={c} criterion={crit:.4f}", flush=True)
+    out["grids"]["bge"] = res
+    out["bge"] = _grid_pick(res)
+
+
+def step_select_baselines(cfg: Config) -> dict[str, Any]:
+    """Redo only the baseline grids (after the grid in the config is widened)."""
+    items = load_items(cfg)
+    out: dict[str, Any] = read_json(cfg.results_dir / "selection.json")
+    emb = load_emb(cfg, ["pre"])
+    _select_baselines(cfg, items, condition_mask(cfg, items, "full"), dev_mask(items, "dev_sel"), emb, out)
+    write_json(cfg.results_dir / "selection.json", out)
+    return out
+
+
 def step_select(cfg: Config) -> dict[str, Any]:
     """Hyper-parameter selection on dev_sel only. Writes ``results/selection.json``."""
     items = load_items(cfg)
@@ -356,27 +400,7 @@ def step_select(cfg: Config) -> dict[str, Any]:
         train = condition_mask(cfg, items, name) & sel
         out["ablations"][name] = probe_grid(train, dev, "mean", [main_layer], f"ablation_{name}")
 
-    b_grid = [float(v) for v in cfg["baselines"]["c_grid"]]
-    texts = items["text"].to_numpy()
-    res = []
-    for c in b_grid:
-        pipe = fit_tfidf(texts[full].tolist(), y[full], c)
-        crit = dev_criterion(items, dev, pipe.decision_function(texts[dev].tolist()))
-        res.append({"c": c, "criterion": crit})
-        print(f"[select] tfidf C={c} criterion={crit:.4f}", flush=True)
-    out["grids"]["tfidf"] = res
-    out["tfidf"] = _grid_pick(res)
-
-    etr = np.stack([emb[i] for i in ids[full]])
-    edv = np.stack([emb[i] for i in ids[dev]])
-    res = []
-    for c in b_grid:
-        lr = fit_embedding_lr(etr, y[full], c)
-        crit = dev_criterion(items, dev, lr.decision_function(edv))
-        res.append({"c": c, "criterion": crit})
-        print(f"[select] bge C={c} criterion={crit:.4f}", flush=True)
-    out["grids"]["bge"] = res
-    out["bge"] = _grid_pick(res)
+    _select_baselines(cfg, items, full, dev, emb, out)
 
     needed = {int(out[PROBE_NAMES[k]]["layer"]) for k in PROBE_KINDS}
     needed |= {int(v["layer"]) for v in out["triplets"].values()}
