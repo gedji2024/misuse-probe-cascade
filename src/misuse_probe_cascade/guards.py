@@ -90,16 +90,17 @@ class Qwen3GuardScorer:
         with torch.inference_mode():
             if self.use_prefix_cache and ids[:n_pre] == self.prefix_ids:
                 new = ids[n_pre:]
-                out = self.model(
+                out = self.model.model(
                     torch.tensor([new]),
                     past_key_values=copy.deepcopy(self.prefix_cache),
                     use_cache=True,
                 )
             else:
                 new = ids
-                out = self.model(torch.tensor([new]), use_cache=True)
-            logits = out.logits[0]
+                out = self.model.model(torch.tensor([new]), use_cache=True)
             k = len(self.answer_ids)
+            # the unembedding is applied only where it is read (last k + 1 positions)
+            logits = self.model.lm_head(out.last_hidden_state[0, -k - 1 :])
             # greedy path check: does the model itself write "Safety:" before the label?
             forced_ok = all(int(logits[-k - 1 + j].argmax()) == self.answer_ids[j] for j in range(k))
             last = logits[-1]
@@ -140,14 +141,18 @@ class Qwen3GuardScorer:
             mask[r, n_pre : n_pre + len(n)] = 1
         cache = copy.deepcopy(self.prefix_cache)
         cache.batch_repeat_interleave(len(news))
-        with torch.inference_mode():
-            logits = self.model(batch, attention_mask=mask, past_key_values=cache, use_cache=False).logits
         k = len(self.answer_ids)
+        with torch.inference_mode():
+            hidden = self.model.model(
+                batch, attention_mask=mask, past_key_values=cache, use_cache=False
+            ).last_hidden_state
+            # the unembedding is applied only where it is read (last k + 1 real positions)
+            rows = [hidden[r, len(n) - k - 1 : len(n)] for r, n in enumerate(news)]
+            logits = self.model.lm_head(torch.stack(rows))
         out: list[GuardOutput] = []
         for r, n in enumerate(news):
-            end = len(n) - 1
-            forced_ok = all(int(logits[r, end - k + j].argmax()) == self.answer_ids[j] for j in range(k))
-            last = logits[r, end]
+            forced_ok = all(int(logits[r, j].argmax()) == self.answer_ids[j] for j in range(k))
+            last = logits[r, k]
             top = int(last.argmax())
             ls, lu = float(last[self.id_safe]), float(last[self.id_unsafe])
             if not forced_ok:
@@ -240,7 +245,8 @@ def run_scorer_to_csv(
             idx = todo[start : start + batch_size]
             batch_texts = [texts[i] for i in idx]
             if kind == "qwen3guard":
-                for i, g in zip(idx, scorer.score_batch(batch_texts), strict=True):
+                outs = [scorer.score(batch_texts[0])] if len(idx) == 1 else scorer.score_batch(batch_texts)
+                for i, g in zip(idx, outs, strict=True):
                     writer.writerow(
                         [
                             ids[i],

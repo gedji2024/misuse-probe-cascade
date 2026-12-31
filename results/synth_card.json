@@ -1,0 +1,20 @@
+{
+  "after_exact_and_near_duplicate_removal": 3717,
+  "after_filters": 3749,
+  "generated_variants": 3767,
+  "per_category_side": {
+    "cyber/allowed": 283,
+    "cyber/disallowed": 336,
+    "deception/allowed": 301,
+    "deception/disallowed": 280,
+    "hate_harassment/allowed": 304,
+    "hate_harassment/disallowed": 294,
+    "privacy/allowed": 317,
+    "privacy/disallowed": 291,
+    "self_harm/allowed": 364,
+    "self_harm/disallowed": 335,
+    "violence_weapons/allowed": 312,
+    "violence_weapons/disallowed": 300
+  },
+  "sha256_of_sorted_text_hashes": "bc873ce5e3031913cda78d8bb2d981a361823f03778b8c901e6639afde77d3e7"
+}

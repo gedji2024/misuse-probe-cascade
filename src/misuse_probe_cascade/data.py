@@ -224,6 +224,33 @@ def near_duplicate_edges(norms: list[str], cosine: float, chunk: int = 2000) -> 
     return edges
 
 
+def assign_synth_components(
+    comp_pairs: dict[int, Counter[str]], targets: dict[str, int], rng: np.random.Generator
+) -> dict[int, str]:
+    """Assign synthetic components to splits, close to ``targets`` pairs per category and split.
+
+    Greedy and deterministic given ``rng``: components with the most intent pairs first (random
+    order among equals); each goes to the split that most reduces the squared distance between
+    the number of pairs per (category, split) and its target. A component is never divided.
+    """
+    order = [int(c) for c in rng.permutation(np.array(sorted(comp_pairs)))]
+    order.sort(key=lambda c: -sum(comp_pairs[c].values()))
+    counts: dict[str, Counter[str]] = {name: Counter() for name in targets}
+    out: dict[int, str] = {}
+    for c in order:
+        best_name, best_gain = "", float("-inf")
+        for name, target in targets.items():
+            gain = 0.0
+            for cat, k in comp_pairs[c].items():
+                before = counts[name][cat] - target
+                gain += before**2 - (before + k) ** 2
+            if gain > best_gain:
+                best_name, best_gain = name, gain
+        out[c] = best_name
+        counts[best_name].update(comp_pairs[c])
+    return out
+
+
 def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Build the full item table with splits. Returns the table and the data card."""
     from transformers import AutoTokenizer
@@ -419,33 +446,22 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
     for k, c in enumerate(rng.permutation(np.array(sorted(sr["comp"].unique())))):
         df.loc[sr.index[sr["comp"] == c], "split"] = "dev_sel" if k % 2 == 0 else "dev_stack"
 
-    # Synthetic: by intent pair inside each category; a component takes its most test-ward split
+    # Synthetic: whole components are assigned (a component can hold several intent pairs when
+    # paraphrases of different pairs share a framing prefix or are near-duplicates).
     sy = df[df["source"] == "synth"]
     if len(sy):
-        rank = {"train": 0, "dev_sel": 1, "dev_stack": 2, "test": 3}
-        pair_split: dict[str, str] = {}
-        for _cat, block in sy.groupby("category"):
-            pairs = rng.permutation(np.array(sorted(block["pair_id"].unique())))
-            n_te, n_ds, n_dk = (
-                int(sp["synth_pairs_test"]),
-                int(sp["synth_pairs_dev_sel"]),
-                int(sp["synth_pairs_dev_stack"]),
-            )
-            for k, p in enumerate(pairs):
-                pair_split[str(p)] = (
-                    "test"
-                    if k < n_te
-                    else "dev_sel"
-                    if k < n_te + n_ds
-                    else "dev_stack"
-                    if k < n_te + n_ds + n_dk
-                    else "train"
-                )
-        comp_split = (
-            sy.assign(r=sy["pair_id"].map(lambda p: rank[pair_split[str(p)]])).groupby("comp")["r"].max()
-        )
-        inv = {v: k for k, v in rank.items()}
-        df.loc[sy.index, "split"] = sy["comp"].map(lambda c: inv[int(comp_split[c])])
+        targets = {
+            "train": int(sp["synth_pairs_train"]),
+            "dev_sel": int(sp["synth_pairs_dev_sel"]),
+            "dev_stack": int(sp["synth_pairs_dev_stack"]),
+            "test": int(sp["synth_pairs_test"]),
+        }
+        comp_pairs = {
+            int(c): Counter(block.drop_duplicates("pair_id")["category"])
+            for c, block in sy.groupby("comp")
+        }
+        ymap = assign_synth_components(comp_pairs, targets, rng)
+        df.loc[sy.index, "split"] = sy["comp"].map(ymap)
 
     df = df[df["split"] != "unused"].reset_index(drop=True)
     assert (df["split"] != "").all()

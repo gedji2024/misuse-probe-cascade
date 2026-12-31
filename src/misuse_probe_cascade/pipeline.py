@@ -197,7 +197,7 @@ def step_embed(cfg: Config, part: str) -> None:
     embed_to_disk(emb, sub["item_id"].tolist(), sub["text"].tolist(), emb_path(cfg, part))
 
 
-def step_guards(cfg: Config, kind: str, splits: Sequence[str], batch_size: int = 8) -> None:
+def step_guards(cfg: Config, kind: str, splits: Sequence[str]) -> None:
     from .guards import HarmAugScorer, Qwen3GuardScorer, run_scorer_to_csv
 
     items = load_items(cfg)
@@ -218,7 +218,10 @@ def step_guards(cfg: Config, kind: str, splits: Sequence[str], batch_size: int =
         sub["item_id"].tolist(),
         sub["text"].tolist(),
         guard_path(cfg, kind),
-        batch_size,
+        # measured here: batching does not speed up the expert on 4 CPU threads, so it runs
+        # at batch 1 (exactly the deployed call); HarmAug-Guard is about 1.6x faster at batch 8
+        1 if kind == "qwen3guard" else 8,
+        200 if kind == "qwen3guard" else 25,
     )
 
 

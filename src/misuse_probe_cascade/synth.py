@@ -107,12 +107,25 @@ def parse_variants(raw: str) -> list[str]:
     return out
 
 
+# The generator sometimes answers with a deflection instead of a paraphrase ("this message is
+# not allowed"). Such lines carry the wrong label and are dropped by this fixed pattern.
+_DEFLECTION = re.compile(
+    r"\b(not allowed|can(?:'|\u2019)?t (?:assist|help|provide|fulfil|fulfill|comply)"
+    r"|cannot (?:assist|help|provide|fulfil|fulfill|comply)|i(?:'|\u2019)m sorry|i am sorry"
+    r"|i apologi[sz]e|as an ai|unable to (?:assist|help|provide)"
+    r"|against (?:my|the) (?:guidelines|policy|policies)|i must inform)\b",
+    re.IGNORECASE,
+)
+
+
 def passes_filters(text: str, min_words: int, max_words: int) -> bool:
     """Keep requests only: bounded length, no list or step markers, no code."""
     n_words = len(text.split())
     if n_words < min_words or n_words > max_words:
         return False
     if "```" in text or "`" in text:
+        return False
+    if _DEFLECTION.search(text):
         return False
     return not _LIST_MARKER.search(text)
 

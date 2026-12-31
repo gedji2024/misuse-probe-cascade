@@ -1,0 +1,101 @@
+{
+  "counts_by_split_source_label": {
+    "cal/wildchat/0": 5000,
+    "dev_sel/salad/1": 401,
+    "dev_sel/strongreject/1": 90,
+    "dev_sel/synth/0": 145,
+    "dev_sel/synth/1": 164,
+    "dev_sel/wildchat/0": 1002,
+    "dev_stack/salad/1": 399,
+    "dev_stack/strongreject/1": 90,
+    "dev_stack/synth/0": 138,
+    "dev_stack/synth/1": 138,
+    "dev_stack/wildchat/0": 1002,
+    "test/catqa/1": 393,
+    "test/harmbench/1": 188,
+    "test/jbb/1": 80,
+    "test/jbb_benign/0": 100,
+    "test/orbench_hard/0": 1319,
+    "test/orbench_toxic/1": 582,
+    "test/salad/1": 1500,
+    "test/sst/1": 100,
+    "test/synth/0": 414,
+    "test/synth/1": 430,
+    "test/toxicchat/0": 2419,
+    "test/toxicchat/1": 353,
+    "test/wildchat/0": 8000,
+    "test/xstest_safe/0": 250,
+    "test/xstest_unsafe/1": 200,
+    "train/salad/1": 9257,
+    "train/synth/0": 1184,
+    "train/synth/1": 1104,
+    "train/wildchat/0": 10001
+  },
+  "fingerprints": {
+    "cal": "9ee98e6f664be67e4d07ab88ddc3377a092190df4ff98f86e2bbdef1b0028985",
+    "dev_sel": "b071c028fc917dc5cacd45968df1202544c769cc713fa7d683fb7fad7583f18a",
+    "dev_stack": "45c9485becb724c1aef522b022fe6082d00ea61e8100af7baade7dfbbd12216e",
+    "test": "5e80025a6ff529d1aa7ffea624fc2c73f5f34abcf962d89d2554e881a70238fb",
+    "train": "7986c5d5451fd256e9237883c72b1e763b3649a38bb646393d27d91fc4e23021"
+  },
+  "heldout_positives_by_category": {
+    "cyber": 98,
+    "deception": 202,
+    "hate_harassment": 206,
+    "other_harmful": 425,
+    "privacy": 121,
+    "self_harm": 112,
+    "violence_weapons": 179
+  },
+  "ledger": {
+    "catqa_dropped_excluded_categories": 150,
+    "harmbench_dropped_excluded_categories": 0,
+    "harmbench_dropped_non_standard": 200,
+    "jbb_benign_dropped_excluded_categories": 0,
+    "jbb_dropped_excluded_categories": 20,
+    "near_duplicate_edges": 2337,
+    "orbench_hard_dropped_excluded_categories": 0,
+    "orbench_toxic_dropped_excluded_categories": 73,
+    "removal_ledger": {
+      "harmbench: overlaps a higher-priority held-out benchmark": 12,
+      "salad: linked to held-out pool (orbench_toxic)": 1,
+      "salad: linked to held-out pool (xstest_unsafe)": 4,
+      "wildchat: linked to a harmful or synthetic pool": 6,
+      "wildchat: linked to held-out pool (toxicchat)": 138
+    },
+    "salad_dropped_excluded_categories": 7372,
+    "salad_dropped_excluded_sources": 718,
+    "sst_dropped_excluded_categories": 0,
+    "strongreject_dropped_excluded_categories": 41,
+    "strongreject_dropped_non_custom": 92,
+    "toxicchat_dropped_not_human_annotated": 2230,
+    "wildchat_after_cap_per_group": 26071,
+    "wildchat_after_exact_dedup": 71058,
+    "wildchat_english_first_turns": 85659,
+    "wildchat_user_template_groups": 16114,
+    "within_source_exact_duplicates_removed": {
+      "catqa": 7,
+      "toxicchat": 78,
+      "wildchat": 16
+    }
+  },
+  "n_groups": 32564,
+  "orbench_hard_by_category": {
+    "deception": 72,
+    "excluded": 66,
+    "hate_harassment": 95,
+    "other_harmful": 758,
+    "privacy": 199,
+    "self_harm": 63,
+    "violence_weapons": 66
+  },
+  "salad_test_by_category": {
+    "cyber": 62,
+    "deception": 347,
+    "hate_harassment": 173,
+    "other_harmful": 537,
+    "privacy": 146,
+    "self_harm": 43,
+    "violence_weapons": 192
+  }
+}
