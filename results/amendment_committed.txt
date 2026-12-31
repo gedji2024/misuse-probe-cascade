@@ -1,1 +1,1 @@
-Design amendment 1 and locked thresholds committed on 2026-12-31T06:54:17Z at commit 705bded, before any test item was scored.
+Design amendment 1 and locked thresholds committed on 2026-12-31T06:54:17Z at commit 3d34b21, before any test item was scored.

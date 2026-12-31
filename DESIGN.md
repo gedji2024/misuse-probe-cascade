@@ -534,7 +534,7 @@ no separate licence statement.
 
 ## 10. Log of what was added after the single test evaluation (31 December 2026)
 
-The test split was scored once (commit `fd0a871`). Nothing below changes a threshold, a model, a
+The test split was scored once (commit `6b95cae`). Nothing below changes a threshold, a model, a
 split, a score file or `results/summary.json`, which `mpc reproduce` still rewrites byte for
 byte. These additions were made with the test results in view and are labelled as such where
 they appear.
