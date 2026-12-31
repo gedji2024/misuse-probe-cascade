@@ -62,7 +62,7 @@ def _costs(summary: dict[str, Any], latency: dict[str, Any] | None) -> dict[str,
         "tfidf": f"{latency['tfidf']['mean_s']:.4f}",
         "bge": f"{latency['bge']['mean_s']:.3f}",
         "probe": f"{c1:.3f}",
-        "probe_last": f"{c1:.3f}",
+        "probe_last": "not measured (layer 16)",
         "probe_concat": f"{c1:.3f}",
         "harmaug": f"{latency['harmaug']['mean_s']:.3f}",
         "expert": f"{c2:.3f}",
@@ -70,8 +70,8 @@ def _costs(summary: dict[str, Any], latency: dict[str, Any] | None) -> dict[str,
         "cascade": f"{latency['routed_standalone_mean_s']:.3f} measured "
         f"({latency['routed_shared_mean_s']:.3f} shared prefill)",
         "random_deferral": f"{c1 + b * c2:.3f} modelled",
-        "random_deferral_allow": f"{b * c2:.3f} modelled",
-        "band_cascade": f"{c1 + esc * c2:.3f} modelled",
+        "random_deferral_allow": f"{b * (c1 + c2):.3f} modelled",
+        "band_cascade": f"at most {c1 + esc * c2:.3f} modelled",
     }
 
 

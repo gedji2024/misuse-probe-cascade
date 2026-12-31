@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Fill the paper, the README and the French guide with numbers from the committed result files.
+"""Fill the paper, and the README with numbers from the committed result files.
 
 Usage: python scripts/render_docs.py [results_dir] [paper_output_dir] [docs_output_dir]
 
@@ -7,7 +7,7 @@ Usage: python scripts/render_docs.py [results_dir] [paper_output_dir] [docs_outp
 - renders ``docs/templates/*.tpl.md`` into the repository root, replacing ``{{name}}`` by the
   same values and ``{{include:path}}`` by the content of a generated file.
 
-No result number is typed by hand in ``paper/main.tex``, ``README.md`` or ``GUIDE_FR.md``.
+No result number is typed by hand in ``paper/main.tex`` or ``README.md``.
 """
 
 from __future__ import annotations
@@ -375,7 +375,7 @@ def write_tex(out: Path, s: dict[str, Any], lat: dict[str, Any], m: dict[str, st
     cost = {
         "tfidf": f"{lat['tfidf']['mean_s']:.4f}",
         "bge": f"{lat['bge']['mean_s']:.3f}",
-        "probe_last": f"{lat['probe_mean_s']:.3f}",
+        "probe_last": "n/m",
         "probe": f"{lat['probe_mean_s']:.3f}",
         "harmaug": f"{lat['harmaug']['mean_s']:.3f}",
         "expert": f"{lat['expert_mean_s']:.3f}",

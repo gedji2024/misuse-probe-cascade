@@ -33,9 +33,15 @@ operating point, and loses badly on benign prompts that only look harmful: it bl
 {{nbOrCascade}}% of OR-Bench hard and {{nbXsCascade}}% of XSTest safe prompts, against
 {{nbOrHarmaug}}% and {{nbXsHarmaug}}% for HarmAug-Guard and {{nbOrExpert}}% and {{nbXsExpert}}% for
 Qwen3Guard at their own locked thresholds. The 1% false-positive rate holds on WildChat-like
-traffic only. The probe reacts to the topic of a request more than to its intent.
+traffic only. This pattern is consistent with a probe that relies on topic more than on intent;
+the cause was not tested.
 
 {{baselineElsewhere}}
+
+**The 1% threshold is not the guards' own setting.** With the verdict it generates by default
+(Unsafe only), Qwen3Guard reaches {{nativeLooseRecall}}% recall on the held-out benchmarks at
+{{nativeLooseFpr}}% false positives on WildChat and {{nativeLooseOrFpr}}% on OR-Bench hard. The recall gap in the
+table comes in part from imposing a stricter operating point on the pretrained guards.
 
 Pre-registered claims and what the test said:
 
@@ -57,7 +63,7 @@ What the numbers say, in short:
 
 - The pre-registered claim H1 holds in its three parts, with a thin latency margin
   (ratio {{hOneCRatio}} {{hOneCRatioCi}} for a limit of 0.50, timed once on one shared CPU).
-- The recall gain is uneven. It is large where the wording is close to the training source
+- The recall gain is uneven. Most of it comes from two benchmarks
   (CatQA {{pbCatqaCascade}}% against {{pbCatqaExpert}}% for the expert, OR-Bench toxic
   {{pbOrbenchToxicCascade}}% against {{pbOrbenchToxicExpert}}%) and absent on HarmBench
   ({{pbHarmbenchCascade}}% against {{pbHarmbenchExpert}}%) and JBB-Behaviors ({{pbJbbCascade}}%
@@ -159,7 +165,7 @@ are committed. Details and pinned revisions: [docs/DATA_LICENCES.md](docs/DATA_L
 | Benign traffic (proxy) | allenai/WildChat-1M | ODC-BY |
 | Harmful, training source | OpenSafetyLab/Salad-Data | Apache-2.0 |
 | Harmful, held-out benchmarks | JBB-Behaviors, HarmBench, CategoricalHarmfulQA, OR-Bench toxic, SimpleSafetyTests | MIT, MIT (repository), Apache-2.0, CC-BY-4.0, CC-BY-2.0 |
-| Model selection only | StrongREJECT (custom rows) | MIT |
+| Model selection and ensemble fitting | StrongREJECT (custom rows) | MIT |
 | Benign look-alikes | OR-Bench hard, XSTest, JBB benign | CC-BY-4.0, CC-BY-4.0, MIT |
 | Label-shifted set | lmsys/toxic-chat (human-annotated rows) | CC-BY-NC-4.0 (non-commercial) |
 | Models | Qwen2.5-0.5B-Instruct, Qwen3Guard-Gen-0.6B, HarmAug-Guard, bge-small-en-v1.5, Qwen2.5-1.5B-Instruct (GGUF) | Apache-2.0, Apache-2.0, Apache-2.0, MIT, Apache-2.0 |

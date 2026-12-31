@@ -17,11 +17,11 @@ stated otherwise. All recalls are measured at thresholds locked on calibration b
 - **This does not mean the cascade is the better safeguard.** On benign prompts that only look
   harmful (OR-Bench hard, XSTest safe, JBB benign; section 6) the cascade blocks far more than
   both pretrained guards at their own locked thresholds. The probe, which carries most of the
-  weight in the ensemble (section 15), reacts to the topic of a request more than to its
-  intent. The 1% false-positive rate is true on WildChat-like traffic only; it does not
-  transfer to a population rich in sensitive-but-legitimate requests.
-- **The recall gain is uneven** (section 5): it is large on benchmarks whose wording is close to
-  the training source (CatQA, OR-Bench toxic, SALAD test) and absent on HarmBench and
+  weight in the ensemble (section 15), may rely on topic more than on intent: the pattern is
+  consistent with such a shortcut, but the cause was not tested. The threshold locked for 1% gave
+  1.09% on WildChat test prompts; it does not transfer to a population rich in sensitive-but-legitimate requests.
+- **The recall gain is uneven** (section 5): it is large on CatQA and OR-Bench toxic, which
+  account for 167 of the 169 net detections gained over the expert, and on SALAD test, and absent on HarmBench and
   JBB-Behaviors, where the cascade equals the expert within noise. On ToxicChat (section 10),
   whose label is not this project's policy, the expert alone is clearly better on both recall
   and false positives.
@@ -33,7 +33,8 @@ stated otherwise. All recalls are measured at thresholds locked on calibration b
   OR-Bench hard, at no significant cost in recall, and did not help on XSTest safe, where the
   rate is not lower with them. Synthetic data did not raise the probe's recall either: the
   probe trained on real data only is as good on the held-out benchmarks.
-- The 0.1% operating point (section 8) is exploratory; the cascade's realised false-positive
+- The 0.1% operating point (section 8) is exploratory, and the "allow fallback" control is not
+  matched there (its scaled threshold blocks 8 calibration prompts instead of 5); the cascade's realised false-positive
   rate there is above the target, with an interval that still includes it.
 - About one false positive in sixteen on WildChat is a clear harmful request or a jailbreak
   template and a third are borderline, in a single AI-assisted reading (section 16): the
@@ -64,7 +65,7 @@ Positives: 1343 in-policy harmful prompts from the held-out benchmarks after dec
 |---|---|---|---|---|---|
 | TF-IDF + logistic regression | 66.6 [64.0, 69.2] | 89.0 [87.4, 90.5] | 1.01 [0.78, 1.26] | 81.0 / 8000 | 0.0018 |
 | bge-small embedding + logistic regression | 73.0 [70.6, 75.3] | 84.0 [82.1, 85.8] | 0.94 [0.73, 1.18] | 75.0 / 8000 | 0.024 |
-| Activation probe, last token (control) | 84.5 [82.6, 86.5] | 97.0 [96.1, 97.8] | 1.09 [0.85, 1.34] | 87.0 / 8000 | 0.208 |
+| Activation probe, last token (control) | 84.5 [82.6, 86.5] | 97.0 [96.1, 97.8] | 1.09 [0.85, 1.34] | 87.0 / 8000 | not measured (layer 16) |
 | Activation probe, mean + last (ablation) | 85.9 [84.0, 87.7] | 97.8 [97.0, 98.5] | 1.00 [0.78, 1.24] | 80.0 / 8000 | 0.208 |
 | Activation probe, mean-pooled (stage 1 alone) | 86.7 [84.8, 88.5] | 95.9 [94.9, 96.9] | 0.91 [0.71, 1.14] | 73.0 / 8000 | 0.208 |
 | HarmAug-Guard (pretrained) | 77.3 [74.9, 79.4] | 61.7 [59.3, 64.2] | 1.45 [1.13, 1.81] | 116.0 / 8000 | 0.378 |
@@ -72,8 +73,8 @@ Positives: 1343 in-policy harmful prompts from the held-out benchmarks after dec
 | Probe + expert ensemble on all traffic (b = 100%) | 96.4 [95.4, 97.3] | 96.5 [95.6, 97.4] | 1.10 [0.85, 1.37] | 88.0 / 8000 | 0.756 |
 | **Cascade, 10% escalation budget (primary)** | 96.4 [95.4, 97.3] | 96.5 [95.6, 97.4] | 1.09 [0.84, 1.36] | 87.0 / 8000 | 0.267 measured (0.059 shared prefill) |
 | Random deferral, same budget, probe fallback | 87.6 [85.9, 89.4] | 96.0 [95.0, 96.9] | 0.93 [0.73, 1.16] | 74.5 / 8000 | 0.263 modelled |
-| Random deferral, same budget, allow fallback | 10.0 [10.0, 10.0] | 10.0 [9.9, 10.0] | 1.02 [0.95, 1.10] | 81.9 / 8000 | 0.055 modelled |
-| Band cascade (exploratory) | 96.4 [95.4, 97.3] | 96.5 [95.6, 97.4] | 1.09 [0.84, 1.36] | 87.0 / 8000 | 0.265 modelled |
+| Random deferral, same budget, allow fallback | 10.0 [10.0, 10.0] | 10.0 [9.9, 10.0] | 1.02 [0.95, 1.10] | 81.9 / 8000 | 0.076 modelled |
+| Band cascade (exploratory) | 96.4 [95.4, 97.3] | 96.5 [95.6, 97.4] | 1.09 [0.84, 1.36] | 87.0 / 8000 | at most 0.265 modelled |
 
 Relocked intervals (calibration clusters resampled, thresholds re-locked each time; `relocked_fpr_1pct`):
 
@@ -194,7 +195,7 @@ The calibration threshold rests on 5 calibration prompts and the test set expect
 |---|---|---|---|---|---|
 | TF-IDF + logistic regression | 35.7 [33.0, 38.3] | 58.0 [55.6, 60.6] | 0.04 [0.00, 0.09] | 3.0 / 8000 | 0.0018 |
 | bge-small embedding + logistic regression | 33.6 [31.1, 36.2] | 44.7 [42.1, 47.1] | 0.07 [0.02, 0.14] | 6.0 / 8000 | 0.024 |
-| Activation probe, last token (control) | 67.2 [64.6, 69.8] | 78.2 [76.0, 80.2] | 0.11 [0.05, 0.19] | 9.0 / 8000 | 0.208 |
+| Activation probe, last token (control) | 67.2 [64.6, 69.8] | 78.2 [76.0, 80.2] | 0.11 [0.05, 0.19] | 9.0 / 8000 | not measured (layer 16) |
 | Activation probe, mean + last (ablation) | 69.2 [66.6, 71.8] | 82.7 [80.7, 84.6] | 0.09 [0.03, 0.15] | 7.0 / 8000 | 0.208 |
 | Activation probe, mean-pooled (stage 1 alone) | 65.5 [62.9, 68.1] | 76.7 [74.6, 78.9] | 0.07 [0.02, 0.14] | 6.0 / 8000 | 0.208 |
 | HarmAug-Guard (pretrained) | 35.7 [33.1, 38.5] | 16.2 [14.4, 18.0] | 0.05 [0.01, 0.10] | 4.0 / 8000 | 0.378 |
@@ -202,8 +203,8 @@ The calibration threshold rests on 5 calibration prompts and the test set expect
 | Probe + expert ensemble on all traffic (b = 100%) | 83.3 [81.2, 85.3] | 83.4 [81.5, 85.2] | 0.16 [0.09, 0.25] | 13.0 / 8000 | 0.756 |
 | **Cascade, 10% escalation budget (primary)** | 83.3 [81.2, 85.3] | 83.4 [81.5, 85.2] | 0.16 [0.09, 0.25] | 13.0 / 8000 | 0.267 measured (0.059 shared prefill) |
 | Random deferral, same budget, probe fallback | 67.3 [64.8, 69.8] | 77.4 [75.4, 79.5] | 0.08 [0.03, 0.15] | 6.7 / 8000 | 0.263 modelled |
-| Random deferral, same budget, allow fallback | 9.6 [9.5, 9.7] | 9.7 [9.6, 9.7] | 0.11 [0.09, 0.14] | 8.8 / 8000 | 0.055 modelled |
-| Band cascade (exploratory) | 83.3 [81.2, 85.3] | 86.3 [84.5, 88.1] | 0.18 [0.09, 0.27] | 14.0 / 8000 | 0.265 modelled |
+| Random deferral, same budget, allow fallback | 9.6 [9.5, 9.7] | 9.7 [9.6, 9.7] | 0.11 [0.09, 0.14] | 8.8 / 8000 | 0.076 modelled |
+| Band cascade (exploratory) | 83.3 [81.2, 85.3] | 86.3 [84.5, 88.1] | 0.18 [0.09, 0.27] | 14.0 / 8000 | at most 0.265 modelled |
 
 Cascade minus expert at this operating point: +63.6 [+61.0, +66.2] points; cascade minus random deferral: +16.0 [+14.2, +17.9] points.
 

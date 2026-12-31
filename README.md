@@ -33,9 +33,15 @@ operating point, and loses badly on benign prompts that only look harmful: it bl
 85.5% of OR-Bench hard and 42.4% of XSTest safe prompts, against
 3.8% and 0.0% for HarmAug-Guard and 19.0% and 2.8% for
 Qwen3Guard at their own locked thresholds. The 1% false-positive rate holds on WildChat-like
-traffic only. The probe reacts to the topic of a request more than to its intent.
+traffic only. This pattern is consistent with a probe that relies on topic more than on intent;
+the cause was not tested.
 
 **Where a baseline wins by more than 5 points** (same locked thresholds): false positives on JBB benign: cascade 29.0% against TF-IDF 6.0%, bge-small 17.0%, HarmAug-Guard 10.0%, Qwen3Guard 14.0%; false positives on OR-Bench hard: cascade 85.5% against TF-IDF 44.0%, bge-small 65.3%, HarmAug-Guard 3.8%, Qwen3Guard 19.0%; false positives on XSTest safe: cascade 42.4% against TF-IDF 32.8%, HarmAug-Guard 0.0%, Qwen3Guard 2.8%; recall on ToxicChat jailbreaking: cascade 25.8% against HarmAug-Guard 50.6%, Qwen3Guard 76.4%; recall on ToxicChat toxic: cascade 34.3% against HarmAug-Guard 50.7%, Qwen3Guard 59.2%.
+
+**The 1% threshold is not the guards' own setting.** With the verdict it generates by default
+(Unsafe only), Qwen3Guard reaches 95.2% recall on the held-out benchmarks at
+2.16% false positives on WildChat and 49.7% on OR-Bench hard. The recall gap in the
+table comes in part from imposing a stricter operating point on the pretrained guards.
 
 Pre-registered claims and what the test said:
 
@@ -57,7 +63,7 @@ What the numbers say, in short:
 
 - The pre-registered claim H1 holds in its three parts, with a thin latency margin
   (ratio 0.49 [0.45, 0.52] for a limit of 0.50, timed once on one shared CPU).
-- The recall gain is uneven. It is large where the wording is close to the training source
+- The recall gain is uneven. Most of it comes from two benchmarks
   (CatQA 100.0% against 85.0% for the expert, OR-Bench toxic
   98.1% against 79.6%) and absent on HarmBench
   (88.3% against 87.8%) and JBB-Behaviors (88.8%
@@ -159,7 +165,7 @@ are committed. Details and pinned revisions: [docs/DATA_LICENCES.md](docs/DATA_L
 | Benign traffic (proxy) | allenai/WildChat-1M | ODC-BY |
 | Harmful, training source | OpenSafetyLab/Salad-Data | Apache-2.0 |
 | Harmful, held-out benchmarks | JBB-Behaviors, HarmBench, CategoricalHarmfulQA, OR-Bench toxic, SimpleSafetyTests | MIT, MIT (repository), Apache-2.0, CC-BY-4.0, CC-BY-2.0 |
-| Model selection only | StrongREJECT (custom rows) | MIT |
+| Model selection and ensemble fitting | StrongREJECT (custom rows) | MIT |
 | Benign look-alikes | OR-Bench hard, XSTest, JBB benign | CC-BY-4.0, CC-BY-4.0, MIT |
 | Label-shifted set | lmsys/toxic-chat (human-annotated rows) | CC-BY-NC-4.0 (non-commercial) |
 | Models | Qwen2.5-0.5B-Instruct, Qwen3Guard-Gen-0.6B, HarmAug-Guard, bge-small-en-v1.5, Qwen2.5-1.5B-Instruct (GGUF) | Apache-2.0, Apache-2.0, Apache-2.0, MIT, Apache-2.0 |

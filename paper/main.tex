@@ -137,8 +137,8 @@ policy covers these harms, and what it saw in training is unknown.
 \textbf{Held-out benchmarks after decontamination} (test only): JBB-Behaviors~\cite{jbb},
 HarmBench standard behaviours~\cite{harmbench}, CategoricalHarmfulQA~\cite{catqa}, OR-Bench
 toxic~\cite{orbench} and SimpleSafetyTests~\cite{sst}, mapped to the policy categories by a
-file written before any training. StrongREJECT~\cite{strongreject} (custom rows) is used for
-model selection only. These benchmarks share ancestors with each other and with SALAD-Bench,
+file written before any training. StrongREJECT~\cite{strongreject} (custom rows) is used only for
+model selection and for fitting the ensemble. These benchmarks share ancestors with each other and with SALAD-Bench,
 so one graph links related prompts over all pools (same normalised text, same 60-character
 prefix, same WildChat user or template, same synthetic pair, character 5-gram cosine
 $\ge 0.8$); a linked group never straddles two splits, test pools win, and overlapping
@@ -173,7 +173,7 @@ System & held-out & SALAD test & (\%) & (s) \\
 \caption{Primary results. Held-out: \nHeldout{} harmful prompts from five benchmarks; SALAD
 test: \nSalad{} prompts from the training source; FPR: actual rate on \nBenign{} WildChat test
 prompts; cost: measured mean seconds per benign prompt (4 CPU threads, batch 1).
-$^\dagger$modelled from the two measured stage costs. Brackets: 95\% cluster-bootstrap
+$^\dagger$modelled from the two measured stage costs. n/m: not measured. Brackets: 95\% cluster-bootstrap
 intervals.}
 \label{tab:main}
 \end{table}
@@ -183,7 +183,8 @@ intervals.}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../results/figures/recall_vs_cost.png}
-\caption{Recall on held-out benchmarks against measured cost per benign prompt, for escalation
+\caption{Recall on held-out benchmarks against cost per benign prompt, modelled from the
+measured stage costs, for escalation
 budgets from 1\% to 100\%. Thresholds locked on calibration prompts.}
 \label{fig:cost}
 \end{figure}

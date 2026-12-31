@@ -11,8 +11,8 @@ that was not checked independently in this work.
   sources; "held-out benchmark" in this project only means held out from what was fitted here.
 - **Benign labels of WildChat.** WildChat prompts are treated as benign after a filter on the
   dataset's own moderation flags. No human read the calibration or test samples. Some prompts
-  are certainly unsafe under the policy, which makes the measured false-positive rate an upper
-  estimate of the true one and makes the locked thresholds slightly conservative.
+  are probably unsafe under the policy, but the size and even the direction of the resulting bias in the
+  false-positive rate are unknown, because the same residue also moves the locked thresholds.
 - **Reading of false positives.** The reading of the cascade's 87 WildChat false positives
   (`results/fp_reading.csv`: 53 benign, 29 borderline, 5 harmful or jailbreak) was done with AI
   assistance in a single pass, with no second annotator and no written rubric beyond those
@@ -25,7 +25,7 @@ that was not checked independently in this work.
   (`policy/category_map.yaml`) was written by one person with AI assistance, with no
   inter-annotator agreement.
 - **Near-duplicate removal.** Links between pools use exact normalised match and cosine
-  similarity of 0.8 or more on a small embedding model. The same behaviour worded differently
+  similarity of 0.8 or more on character 5-gram TF-IDF vectors. The same behaviour worded differently
   below that threshold is not removed.
 - **Licences.** Licences were read from dataset and model cards and repository licence files
   at the pinned revisions. No legal review. The HarmBench MIT licence is stated at repository

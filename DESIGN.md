@@ -555,3 +555,13 @@ they appear.
   file, `accelerate` added to the `inspect` extra, greedy decoding passed as a model argument.
   The two tasks were then run on 50 and 20 prompts; all decisions matched the saved per-item
   results.
+- **Second independent AI audit, after the test.** It recomputed the scores, thresholds and
+  intervals with its own code and found no error in them. Corrections are to reporting only; no
+  threshold, model or score changed. (a) A6 writes the H1c rule with the escalated expert times
+  taken from the expert-alone run: that literal formula gives 0.476 [0.448, 0.509]. The reported
+  0.486 [0.455, 0.521] times the cascade as really routed. Both are below 0.50 on the point
+  estimate and both intervals include it. (b) The cost of the last-token probe (layer 16) was
+  copied from layer 20; it is now marked as not measured. The modelled cost of random deferral
+  with allow fallback is `b * (c1 + c2)`, not `b * c2`. (c) Causal wording about topic and
+  wording shortcuts was reduced to what the data support. (d) The guards' native operating point
+  was added to the README. The French study guide is no longer part of the repository.

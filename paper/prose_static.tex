@@ -7,7 +7,7 @@ target. \textbf{Prompt only, English only, 256 tokens.} Responses, multi-turn ex
 streaming are out of scope. \textbf{Scale.} One 0.5B backbone and one 0.6B guard; a 4B guard
 was too slow on this machine and gated guards were not used. Whether the pattern holds for
 larger models is not tested. \textbf{Benign labels.} WildChat is a filtered proxy for benign
-traffic and was not read by a human; its unsafe residue inflates every false-positive rate
+traffic and was not read by a human; its unsafe residue biases every false-positive rate
 reported here. \textbf{Contamination.} What the pretrained models saw during their own
 training is unknown, so ``held-out benchmark'' and ``withheld category'' describe only what
 was fitted here; the benchmarks also share ancestors, and near-duplicate removal stops at a

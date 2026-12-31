@@ -8,7 +8,7 @@ estimate (interval \hOneCRatioCi{} for a limit of 0.50). The same locked
 threshold does \emph{not} transfer to benign prompts that only look harmful: the cascade
 blocks \nbOrCascade\% of OR-Bench hard and \nbXsCascade\% of XSTest safe prompts, against
 \nbOrExpert\% and \nbXsExpert\% for the expert and \nbOrHarmaug\% and \nbXsHarmaug\% for
-HarmAug-Guard, so the recall gain is bought with a probe that detects topic more than intent.
+HarmAug-Guard, a pattern consistent with a probe that relies on topic more than on intent (cause not tested).
 Withholding a harm category from probe training costs \dMacro{} points of recall
 (the pre-registered 10-point drop is refuted), and paraphrased handwritten intent pairs
 recover none of it. No adaptive attack was run.}
@@ -36,8 +36,8 @@ the cascade therefore gets the ensemble's recall at about a third of its cost
 (Figure~\ref{fig:cost}). The gain over the expert is the probe's: the ensemble weights are
 \wProbe{} for the probe score and \wExpert{} for the expert score, the probe alone already
 has \recProbe\% recall, and the expert adds \expertRescues{} points on prompts the probe
-alone misses at its own threshold. A plausible reason, not tested here, is that a probe
-trained on SALAD-Bench is close in wording to several ``held-out'' benchmarks. Over five
+alone misses at its own threshold. CatQA and OR-Bench toxic account for 167 of the 169 net
+detections gained; a shortcut shared with the training source is a possible reason, not tested here. Over five
 group-bootstrap refits of the fitted parts, cascade recall ranges from \seedMinCascade\% to
 \seedMaxCascade\%.
 
@@ -61,22 +61,18 @@ cascade the drop is \dMacroCascade{} points: the unchanged expert covers part of
 Keeping only paraphrases of the handwritten pairs recovers \gMacro{} points, and recovery
 minus half the drop is \gMinusHalfD{}, so H3's recall condition fails; the false-positive
 change on same-category OR-Bench hard prompts is \hardFprChange{} points ($n=\nHardBenign$).
-The honest reading is that a withheld category is mostly still detected because harmful
-requests share surface features across categories, not because the handwritten pairs teach
-anything. In a separate ablation, adding synthetic harmful prompts with their matched benign
+A withheld category is mostly still detected without the handwritten pairs; shared surface
+features across categories are a possible reason, not tested. In a separate ablation, adding synthetic harmful prompts with their matched benign
 rewrites to the real data changes probe recall by \ablProbeDiff{} points and its
 false-positive rate on OR-Bench hard by \ablOrDiff{} points; without the matched rewrites
 that rate rises instead.}
 
 \newcommand{\resultsShift}{%
-\textbf{Benign look-alikes and shift: the baselines win} (Table~\ref{tab:bench}). The locked
-threshold gives about 1\% false positives on WildChat and \nbOrCascade\% on OR-Bench hard,
+\textbf{Benign look-alikes and shift: the baselines win} (Table~\ref{tab:bench}). The locked threshold gives \falseBlock\% false positives on WildChat and \nbOrCascade\% on OR-Bench hard,
 \nbXsCascade\% on XSTest safe and \nbJbCascade\% on JBB benign, against \nbOrExpert\%,
 \nbXsExpert\% and \nbJbExpert\% for the expert and \nbOrHarmaug\%, \nbXsHarmaug\% and
 \nbJbHarmaug\% for HarmAug-Guard. The probe alone (\nbOrProbe\% on OR-Bench hard) and even
-TF-IDF (\nbOrTfidf\%) show the same pattern, so it is a property of classifiers trained here
-on harmful-topic data and calibrated on traffic that contains few such prompts, and the
-ensemble inherits it. Only the synthetic benign rewrites, the one look-alike type present in
+TF-IDF (\nbOrTfidf\%) show the same pattern, which is consistent with source or topic shortcuts in the classifiers trained here. Only the synthetic benign rewrites, the one look-alike type present in
 training, are handled (\nbSynCascade\%). The per-benchmark recalls tell the same story from
 the other side: the cascade's gain over the expert is large on CatQA
 (\pbCatqaCascade\% against \pbCatqaExpert\%) and OR-Bench toxic (\pbOrbenchToxicCascade\%
@@ -90,4 +86,4 @@ of toxic prompts flagged at \tcFprExpert\% false positives, against \tcToxicCasc
 jailbreak templates, \fpReadBorderline{} borderline prompts and \fpReadBenign{} plainly benign
 ones. Taken together: on this evidence the cascade is a cheaper way to run the
 ensemble, not a better safeguard than the pretrained guard, and recall at a false-positive
-rate fixed on ordinary traffic overstates a topic detector.}
+rate fixed on ordinary traffic can overstate how well a detector works elsewhere.}
