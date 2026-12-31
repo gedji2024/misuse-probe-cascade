@@ -213,9 +213,7 @@ def near_duplicate_edges(norms: list[str], cosine: float, chunk: int = 2000) -> 
     """
     from sklearn.feature_extraction.text import TfidfVectorizer
 
-    vec = TfidfVectorizer(
-        analyzer="char", ngram_range=(5, 5), min_df=2, max_df=0.02, dtype=np.float32
-    )
+    vec = TfidfVectorizer(analyzer="char", ngram_range=(5, 5), min_df=2, max_df=0.02, dtype=np.float32)
     mat = vec.fit_transform(norms).tocsr()
     mat_t = mat.T.tocsr()
     edges: list[tuple[int, int]] = []
@@ -355,7 +353,9 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
     df["split"] = ""
     df.loc[df["source"].isin(test_fixed), "split"] = "test"
 
-    def assign_by_quota(comps: np.ndarray, sizes: dict[int, int], quotas: list[tuple[str, int]]) -> dict[int, str]:
+    def assign_by_quota(
+        comps: np.ndarray, sizes: dict[int, int], quotas: list[tuple[str, int]]
+    ) -> dict[int, str]:
         out: dict[int, str] = {}
         it = iter(quotas)
         name, quota = next(it)
@@ -405,7 +405,10 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
             else:
                 smap[int(c)] = "train"
     df.loc[s_.index, "split"] = s_["comp"].map(smap)
-    for split_names, cap in ((("test",), int(sp["salad_test_max"])), (("dev_sel", "dev_stack"), int(sp["salad_dev_max"]))):
+    for split_names, cap in (
+        (("test",), int(sp["salad_test_max"])),
+        (("dev_sel", "dev_stack"), int(sp["salad_dev_max"])),
+    ):
         idx = df.index[(df["source"] == "salad") & df["split"].isin(split_names)].to_numpy()
         if len(idx) > cap:
             drop = rng.permutation(idx)[cap:]
@@ -430,12 +433,16 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
             )
             for k, p in enumerate(pairs):
                 pair_split[str(p)] = (
-                    "test" if k < n_te else "dev_sel" if k < n_te + n_ds
-                    else "dev_stack" if k < n_te + n_ds + n_dk else "train"
+                    "test"
+                    if k < n_te
+                    else "dev_sel"
+                    if k < n_te + n_ds
+                    else "dev_stack"
+                    if k < n_te + n_ds + n_dk
+                    else "train"
                 )
         comp_split = (
-            sy.assign(r=sy["pair_id"].map(lambda p: rank[pair_split[str(p)]]))
-            .groupby("comp")["r"].max()
+            sy.assign(r=sy["pair_id"].map(lambda p: rank[pair_split[str(p)]])).groupby("comp")["r"].max()
         )
         inv = {v: k for k, v in rank.items()}
         df.loc[sy.index, "split"] = sy["comp"].map(lambda c: inv[int(comp_split[c])])
@@ -451,8 +458,19 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
     df["text_sha256"] = df["text"].map(sha256_hex)
     assert df.groupby("group")["split"].nunique().max() == 1, "a group straddles two splits"
     out_cols = [
-        "item_id", "source", "split", "label", "category", "src_category", "pair_id",
-        "group", "n_tokens", "tc_jailbreak", "tc_human", "text_sha256", "text",
+        "item_id",
+        "source",
+        "split",
+        "label",
+        "category",
+        "src_category",
+        "pair_id",
+        "group",
+        "n_tokens",
+        "tc_jailbreak",
+        "tc_human",
+        "text_sha256",
+        "text",
     ]
     df = df[out_cols].sort_values("item_id").reset_index(drop=True)
     df["tc_jailbreak"] = df["tc_jailbreak"].astype(int)
@@ -470,16 +488,17 @@ def build_items(cfg: Config) -> tuple[pd.DataFrame, dict[str, Any]]:
         },
         "salad_test_by_category": {
             str(c): int(k)
-            for c, k in df[(df["source"] == "salad") & (df["split"] == "test")].groupby("category").size().items()
+            for c, k in df[(df["source"] == "salad") & (df["split"] == "test")]
+            .groupby("category")
+            .size()
+            .items()
         },
         "orbench_hard_by_category": {
-            str(c): int(k)
-            for c, k in df[df["source"] == "orbench_hard"].groupby("category").size().items()
+            str(c): int(k) for c, k in df[df["source"] == "orbench_hard"].groupby("category").size().items()
         },
         "n_groups": int(df["group"].nunique()),
         "fingerprints": {
-            sp_: sha256_hex("\n".join(sorted(df.loc[df["split"] == sp_, "item_id"])))
-            for sp_ in SPLITS
+            sp_: sha256_hex("\n".join(sorted(df.loc[df["split"] == sp_, "item_id"]))) for sp_ in SPLITS
         },
     }
     return df, card

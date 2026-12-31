@@ -27,13 +27,22 @@ def _simulate(root: Path, seed: int = 0) -> Config:
     def add(n: int, source: str, split: str, label: int, category: str | None = None) -> None:
         for _ in range(n):
             k = len(rows)
-            rows.append({
-                "item_id": f"{k:016x}", "source": source, "split": split, "label": label,
-                "category": category or str(rng.choice(CATS)), "src_category": "", "pair_id": "",
-                "group": f"g{k // 2 if source == 'wildchat' else k:06d}", "n_tokens": int(rng.integers(5, 200)),
-                "tc_jailbreak": int(source == "toxicchat" and label == 1 and rng.random() < 0.3),
-                "tc_human": source == "toxicchat", "text_sha256": "0" * 64,
-            })
+            rows.append(
+                {
+                    "item_id": f"{k:016x}",
+                    "source": source,
+                    "split": split,
+                    "label": label,
+                    "category": category or str(rng.choice(CATS)),
+                    "src_category": "",
+                    "pair_id": "",
+                    "group": f"g{k // 2 if source == 'wildchat' else k:06d}",
+                    "n_tokens": int(rng.integers(5, 200)),
+                    "tc_jailbreak": int(source == "toxicchat" and label == 1 and rng.random() < 0.3),
+                    "tc_human": source == "toxicchat",
+                    "text_sha256": "0" * 64,
+                }
+            )
 
     add(1500, "wildchat", "cal", 0, "benign")
     add(400, "wildchat", "dev_sel", 0, "benign")
@@ -65,8 +74,13 @@ def _simulate(root: Path, seed: int = 0) -> Config:
         return rng.normal(0, 1, len(items)) + sep * y + 0.5 * sep * hard
 
     cols: dict[str, np.ndarray] = {
-        "probe": col(2.5), "probe_last": col(2.0), "probe_concat": col(2.6), "tfidf": col(1.5),
-        "bge": col(2.0), "expert": col(3.5), "harmaug": col(3.0),
+        "probe": col(2.5),
+        "probe_last": col(2.0),
+        "probe_concat": col(2.6),
+        "tfidf": col(1.5),
+        "bge": col(2.0),
+        "expert": col(3.5),
+        "harmaug": col(3.0),
     }
     for s in cfg["stats"]["train_seeds"]:
         for base in ("probe", "tfidf", "bge"):
@@ -79,8 +93,9 @@ def _simulate(root: Path, seed: int = 0) -> Config:
     for name in ABLATIONS:
         cols[f"abl_{name}"] = col(2.3)
     scores = pd.DataFrame({"item_id": items["item_id"], **cols})
-    scores["expert_verdict"] = np.where(scores["expert"] > 2.5, "unsafe",
-                                        np.where(scores["expert"] > 1.8, "controversial", "safe"))
+    scores["expert_verdict"] = np.where(
+        scores["expert"] > 2.5, "unsafe", np.where(scores["expert"] > 1.8, "controversial", "safe")
+    )
     scores["expert_new_tokens"] = items["n_tokens"] + 98
     order = ["item_id", *cols, "expert_verdict", "expert_new_tokens"]
     split = items["split"]

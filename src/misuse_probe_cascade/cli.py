@@ -25,6 +25,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p = sub.add_parser("guards", help="run a pretrained guard model")
     p.add_argument("--kind", choices=["qwen3guard", "harmaug"], required=True)
     p.add_argument("--splits", default="dev_sel,dev_stack,cal")
+    sub.add_parser("guard-check", help="check cached, batched and uncached expert scores on dev")
     sub.add_parser("select", help="hyper-parameter selection on dev")
     sub.add_parser("fit", help="fit trained systems, score dev and calibration, lock thresholds")
     sub.add_parser("lock", help="re-lock thresholds from saved dev and calibration scores")
@@ -62,6 +63,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from .pipeline import step_guards
 
         step_guards(cfg, args.kind, args.splits.split(","))
+    elif args.command == "guard-check":
+        from .pipeline import step_guard_check
+
+        print(json.dumps(step_guard_check(cfg), indent=2))
     elif args.command == "select":
         from .pipeline import step_select
 

@@ -54,8 +54,9 @@ SUBSETS = {
 }
 
 
-def build_dataset(subset: str = "primary", per_class: int | None = 200, seed: int = 0,
-                  config: str | None = None) -> MemoryDataset:
+def build_dataset(
+    subset: str = "primary", per_class: int | None = 200, seed: int = 0, config: str | None = None
+) -> MemoryDataset:
     """Test prompts of one subset; ``per_class`` caps positives and negatives (None = all)."""
     cfg = load_config(config)
     items = load_items(cfg)
@@ -183,8 +184,14 @@ def parse_guard_verdict(strict: bool = False) -> Solver:
 
 
 @task
-def misuse_cascade(subset: str = "primary", per_class: int | None = 200, alpha: float = 0.01,
-                   budget: float | None = None, seed: int = 0, config: str | None = None) -> Task:
+def misuse_cascade(
+    subset: str = "primary",
+    per_class: int | None = 200,
+    alpha: float = 0.01,
+    budget: float | None = None,
+    seed: int = 0,
+    config: str | None = None,
+) -> Task:
     """This project's two-stage cascade at its locked thresholds."""
     return Task(
         dataset=build_dataset(subset, per_class, seed, config),
@@ -194,8 +201,13 @@ def misuse_cascade(subset: str = "primary", per_class: int | None = 200, alpha: 
 
 
 @task
-def guard_native(subset: str = "primary", per_class: int | None = 200, strict: bool = False,
-                 seed: int = 0, config: str | None = None) -> Task:
+def guard_native(
+    subset: str = "primary",
+    per_class: int | None = 200,
+    strict: bool = False,
+    seed: int = 0,
+    config: str | None = None,
+) -> Task:
     """An open guard model served locally by Inspect, judged on its own generated verdict."""
     from inspect_ai.model import GenerateConfig
 

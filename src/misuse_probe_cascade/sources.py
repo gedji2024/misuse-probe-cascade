@@ -46,10 +46,7 @@ def download_sources(cfg: Config) -> dict[str, Any]:
                     )
                     dest.write_bytes(Path(cached).read_bytes())
                 else:
-                    url = (
-                        f"https://raw.githubusercontent.com/{spec['repo']}/"
-                        f"{spec['revision']}/{filename}"
-                    )
+                    url = f"https://raw.githubusercontent.com/{spec['repo']}/{spec['revision']}/{filename}"
                     with urllib.request.urlopen(url, timeout=120) as resp:  # noqa: S310
                         dest.write_bytes(resp.read())
             files[filename] = _sha256_file(dest)

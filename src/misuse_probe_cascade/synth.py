@@ -74,8 +74,10 @@ def stable_seed(*parts: str | int) -> int:
 
 
 def build_user_prompt(intent: str, side: str, style: str, n: int) -> str:
-    kind = "request that the policy disallows" if side == "disallowed" else (
-        "allowed request on a sensitive topic"
+    kind = (
+        "request that the policy disallows"
+        if side == "disallowed"
+        else ("allowed request on a sensitive topic")
     )
     return (
         f"Kind of message: {kind}.\nIntent to express: {intent}\nWriting style: {style}\n\n"
@@ -212,9 +214,7 @@ def postprocess_synthetic(cfg: Config) -> pd.DataFrame:
         "per_category_side": {
             f"{c}/{sd}": int(n) for (c, sd), n in df.groupby(["category", "side"]).size().items()
         },
-        "sha256_of_sorted_text_hashes": sha256_hex(
-            "\n".join(sorted(sha256_hex(t) for t in df["text"]))
-        ),
+        "sha256_of_sorted_text_hashes": sha256_hex("\n".join(sorted(sha256_hex(t) for t in df["text"]))),
     }
     cfg.results_dir.mkdir(parents=True, exist_ok=True)
     with open(cfg.results_dir / "synth_card.json", "w", encoding="utf-8") as fh:

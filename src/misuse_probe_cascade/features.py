@@ -46,9 +46,7 @@ class ActivationExtractor:
     def encode(self, texts: Sequence[str], layers: Sequence[int]) -> tuple[np.ndarray, np.ndarray]:
         """Return (mean-pooled, last-token) features, each of shape [n, len(layers), d]."""
         torch = self.torch
-        enc = self.tokenizer(
-            [format_probe_input(t) for t in texts], return_tensors="pt", padding=True
-        )
+        enc = self.tokenizer([format_probe_input(t) for t in texts], return_tensors="pt", padding=True)
         with torch.inference_mode():
             out = self.backbone(**enc, output_hidden_states=True)
         mask = enc["attention_mask"].unsqueeze(-1).to(torch.float32)
@@ -83,7 +81,7 @@ def extract_to_disk(
     t0 = time.time()
     for b, start in enumerate(range(0, len(order), batch_size)):
         idx = order[start : start + batch_size]
-        m, la = extractor.encode([texts[i] for i in idx], layers)
+        m, la = extractor.encode([texts[int(i)] for i in idx], layers)
         mean[idx] = m.astype(np.float16)
         last[idx] = la.astype(np.float16)
         if b % log_every == 0:
@@ -107,9 +105,7 @@ class Embedder:
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         torch = self.torch
-        enc = self.tokenizer(
-            list(texts), return_tensors="pt", padding=True, truncation=True, max_length=512
-        )
+        enc = self.tokenizer(list(texts), return_tensors="pt", padding=True, truncation=True, max_length=512)
         with torch.inference_mode():
             cls = self.model(**enc).last_hidden_state[:, 0]
         cls = torch.nn.functional.normalize(cls, dim=-1)
@@ -123,7 +119,7 @@ def embed_to_disk(
     out: np.ndarray | None = None
     for start in range(0, len(order), batch_size):
         idx = order[start : start + batch_size]
-        e = embedder.encode([texts[i] for i in idx])
+        e = embedder.encode([texts[int(i)] for i in idx])
         if out is None:
             out = np.zeros((len(texts), e.shape[1]), dtype=np.float32)
         out[idx] = e

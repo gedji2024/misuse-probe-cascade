@@ -67,14 +67,10 @@ def lock_cascade(
         esc_ids = [i for i, e in zip(cal_ids, esc, strict=True) if e]
         t_block = kth_highest(cal_z[esc], esc_ids, k_block)
     blocked = esc & (cal_z >= t_block)
-    return CascadeThresholds(
-        t_esc, t_block, budget, alpha, n, int(esc.sum()), int(blocked.sum())
-    )
+    return CascadeThresholds(t_esc, t_block, budget, alpha, n, int(esc.sum()), int(blocked.sum()))
 
 
-def cascade_decide(
-    s1: np.ndarray, z: np.ndarray, th: CascadeThresholds
-) -> tuple[np.ndarray, np.ndarray]:
+def cascade_decide(s1: np.ndarray, z: np.ndarray, th: CascadeThresholds) -> tuple[np.ndarray, np.ndarray]:
     """Return (escalated, blocked) boolean arrays."""
     escalated = s1 >= th.t_escalate
     blocked = escalated & (z >= th.t_block)

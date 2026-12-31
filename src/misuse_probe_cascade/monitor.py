@@ -52,7 +52,11 @@ class CascadeMonitor:
     def canonical(self, text: str) -> str:
         tr = self.cfg["truncation"]
         return truncate_head_tail(
-            text, self.extractor.tokenizer, int(tr["max_tokens"]), int(tr["head_tokens"]), int(tr["tail_tokens"])
+            text,
+            self.extractor.tokenizer,
+            int(tr["max_tokens"]),
+            int(tr["head_tokens"]),
+            int(tr["tail_tokens"]),
         )[0]
 
     def __call__(self, text: str) -> MonitorDecision:

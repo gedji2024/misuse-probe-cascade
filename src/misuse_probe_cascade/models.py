@@ -19,9 +19,7 @@ def logreg(c: float, max_iter: int = 2000, balanced: bool = True) -> Any:
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
-        return LogisticRegression(
-            C=c, class_weight="balanced" if balanced else None, max_iter=max_iter
-        )
+        return LogisticRegression(C=c, class_weight="balanced" if balanced else None, max_iter=max_iter)
 
 
 def _fit(model: Any, x: Any, y: np.ndarray) -> Any:

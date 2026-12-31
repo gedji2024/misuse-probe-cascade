@@ -25,7 +25,9 @@ def test_summary_is_consistent(sim_cfg: Config) -> None:
         assert -1e-9 <= r["ci_lo"] <= r["rate"] + 1e-9 <= r["ci_hi"] + 2e-9 <= 1.0 + 3e-9
     # the cascade cannot beat its own escalation ceiling
     h1 = s["h1"]
-    assert prim["cascade"]["recall_heldout"]["rate"] <= h1["decomposition"]["escalation_recall_ceiling"] + 1e-12
+    assert (
+        prim["cascade"]["recall_heldout"]["rate"] <= h1["decomposition"]["escalation_recall_ceiling"] + 1e-12
+    )
     # budget 100% equals the ensemble on all traffic
     last = s["cost_curve_fpr_1pct"][-1]
     assert last["budget"] == 1.0

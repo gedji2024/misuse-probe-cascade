@@ -22,8 +22,11 @@ from .pipeline import load_probes, models_dir, read_json, unjson, write_json
 
 
 def _stats(x: np.ndarray) -> dict[str, float]:
-    return {"mean_s": float(x.mean()), "p50_s": float(np.percentile(x, 50)),
-            "p95_s": float(np.percentile(x, 95))}
+    return {
+        "mean_s": float(x.mean()),
+        "p50_s": float(np.percentile(x, 50)),
+        "p95_s": float(np.percentile(x, 95)),
+    }
 
 
 def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
@@ -50,8 +53,12 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     stack = locked["stacks"]["ens"]
 
     out: dict[str, Any] = {
-        "n_prompts": len(texts), "threads": threads, "batch_size": 1, "probe_layer": layer,
-        "machine": platform.processor() or platform.machine(), "torch": torch.__version__,
+        "n_prompts": len(texts),
+        "threads": threads,
+        "batch_size": 1,
+        "probe_layer": layer,
+        "machine": platform.processor() or platform.machine(),
+        "torch": torch.__version__,
         "cpu_count": torch.get_num_threads(),
     }
     m = cfg["models"]
@@ -66,12 +73,12 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     out["expert_params"] = guard.n_params
     out["expert_cached_prefix_tokens"] = len(guard.prefix_ids)
 
-    def stage1(text: str) -> float:
-        mean, _ = ext.encode([text], [layer])
+    def stage1(model: ActivationExtractor, text: str) -> float:
+        mean, _ = model.encode([text], [layer])
         return float(probe.score(mean[:, 0])[0])
 
     for t in texts[:n_warmup]:
-        stage1(t)
+        stage1(ext, t)
         guard.score(t)
 
     # expert alone on every prompt
@@ -88,7 +95,7 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     blocked = np.zeros(len(texts), dtype=bool)
     for i, t in enumerate(texts):
         t0 = time.perf_counter()
-        s1 = stage1(t)
+        s1 = stage1(ext, t)
         c1[i] = time.perf_counter() - t0
         if s1 >= t_esc:
             esc[i] = True
@@ -118,15 +125,25 @@ def run_latency(cfg: Config, n_warmup: int = 5) -> dict[str, Any]:
     out["block_rate_in_sample"] = float(blocked.mean())
     out["h1c_rule"] = "routed_standalone_mean_s <= 0.5 * expert_mean_s"
     out["h1c_ratio"] = float(routed.mean() / c2.mean())
-    per_item = {"item_id": sample["item_id"].tolist(), "n_tokens": sample["n_tokens"].tolist(),
-                "probe_s": c1, "expert_s": c2, "routed_standalone_s": routed,
-                "routed_shared_s": routed_shared, "escalated": esc.astype(int)}
+    per_item = {
+        "item_id": sample["item_id"].tolist(),
+        "n_tokens": sample["n_tokens"].tolist(),
+        "probe_s": c1,
+        "expert_s": c2,
+        "routed_standalone_s": routed,
+        "routed_shared_s": routed_shared,
+        "escalated": esc.astype(int),
+    }
     del guard
 
     # reference: stage-1 backbone at full depth, and the baselines
     del ext
-    full = ActivationExtractor(m["probe_backbone"]["repo"], m["probe_backbone"]["revision"],
-                               int(max(cfg["probe"]["layers"])), threads)
+    full = ActivationExtractor(
+        m["probe_backbone"]["repo"],
+        m["probe_backbone"]["revision"],
+        int(max(cfg["probe"]["layers"])),
+        threads,
+    )
     cf = np.zeros(len(texts))
     for t in texts[:n_warmup]:
         full.encode([t], [layer])

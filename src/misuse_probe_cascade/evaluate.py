@@ -41,8 +41,18 @@ from .pipeline import (
 from .stats import relocked_distribution, weighted_rate, weighted_threshold
 
 MAIN_SYSTEMS = (
-    "tfidf", "bge", "probe_last", "probe_concat", "probe", "harmaug", "expert",
-    "ensemble_all", "cascade", "random_deferral", "random_deferral_allow", "band_cascade",
+    "tfidf",
+    "bge",
+    "probe_last",
+    "probe_concat",
+    "probe",
+    "harmaug",
+    "expert",
+    "ensemble_all",
+    "cascade",
+    "random_deferral",
+    "random_deferral_allow",
+    "band_cascade",
 )
 NI_MARGIN = -0.02
 H2_SUPPORT = 0.10
@@ -61,8 +71,20 @@ class Evaluator:
         self.cal = add_ensembles(cfg, read_scores(cfg, "cal"), stacks)
         self.dev = add_ensembles(cfg, read_scores(cfg, "dev"), stacks)
         test = add_ensembles(cfg, read_scores(cfg, "test"), stacks)
-        self.test = test.join(items[["source", "label", "category", "src_category", "group",
-                                     "n_tokens", "tc_jailbreak", "pair_id"]])
+        self.test = test.join(
+            items[
+                [
+                    "source",
+                    "label",
+                    "category",
+                    "src_category",
+                    "group",
+                    "n_tokens",
+                    "tc_jailbreak",
+                    "pair_id",
+                ]
+            ]
+        )
         self.cal_groups = items.loc[self.cal.index, "group"].to_numpy()
         self.dev_meta = items.loc[self.dev.index]
         self.b = int(cfg["stats"]["bootstrap_resamples"])
@@ -87,14 +109,20 @@ class Evaluator:
     def cascade_thresholds(self, ens: str, budget: float, alpha: float) -> csc.CascadeThresholds:
         d = self.locked["cascades"][f"{ens}|b={budget:g}|a={alpha:g}"]
         return csc.CascadeThresholds(
-            float(d["t_escalate"]), float(d["t_block"]), budget, alpha,
-            int(d["n_cal"]), int(d["n_cal_escalated"]), int(d["n_cal_blocked"]),
+            float(d["t_escalate"]),
+            float(d["t_block"]),
+            budget,
+            alpha,
+            int(d["n_cal"]),
+            int(d["n_cal_escalated"]),
+            int(d["n_cal_blocked"]),
         )
 
     # ----------------------------------------------------------------- decisions
 
-    def decide(self, system: str, alpha: float, frame: pd.DataFrame | None = None,
-               budget: float | None = None) -> np.ndarray:
+    def decide(
+        self, system: str, alpha: float, frame: pd.DataFrame | None = None, budget: float | None = None
+    ) -> np.ndarray:
         """Block decision of one system for each row (float: random deferral is fractional)."""
         f = self.test if frame is None else frame
         b = self.primary_budget if budget is None else budget
@@ -113,8 +141,11 @@ class Evaluator:
             return (f["ens"].to_numpy(dtype=float) >= self.threshold("ens", alpha)).astype(float)
         if system == "random_deferral":
             return csc.random_deferral_expected(
-                f["probe"].to_numpy(dtype=float), f["ens"].to_numpy(dtype=float),
-                self.threshold("probe", alpha), self.threshold("ens", alpha), b,
+                f["probe"].to_numpy(dtype=float),
+                f["ens"].to_numpy(dtype=float),
+                self.threshold("probe", alpha),
+                self.threshold("ens", alpha),
+                b,
             )
         if system == "random_deferral_allow":
             return csc.random_deferral_allow_expected(
@@ -122,8 +153,9 @@ class Evaluator:
             )
         return (f[system].to_numpy(dtype=float) >= self.threshold(system, alpha)).astype(float)
 
-    def escalated(self, alpha: float, frame: pd.DataFrame | None = None, ens: str = "ens",
-                  budget: float | None = None) -> np.ndarray:
+    def escalated(
+        self, alpha: float, frame: pd.DataFrame | None = None, ens: str = "ens", budget: float | None = None
+    ) -> np.ndarray:
         f = self.test if frame is None else frame
         b = self.primary_budget if budget is None else budget
         th = self.cascade_thresholds(ens, b, alpha)
@@ -155,8 +187,14 @@ class Evaluator:
 
     # ----------------------------------------------------------------- estimates
 
-    def rates(self, frame: pd.DataFrame, systems: Sequence[str], alpha: float,
-              reference: str | None = None, seed_offset: int = 0) -> dict[str, Any]:
+    def rates(
+        self,
+        frame: pd.DataFrame,
+        systems: Sequence[str],
+        alpha: float,
+        reference: str | None = None,
+        seed_offset: int = 0,
+    ) -> dict[str, Any]:
         """Block rate of each system on ``frame`` with cluster-bootstrap intervals.
 
         With ``reference`` the paired difference (reference - system) is added.
@@ -170,8 +208,7 @@ class Evaluator:
         for j, s in enumerate(systems):
             lo, hi = percentile_ci(dist[:, j])
             k = float(dec[:, j].sum())
-            row: dict[str, Any] = {"rate": float(dec[:, j].mean()), "ci_lo": lo, "ci_hi": hi,
-                                   "k": k, "n": n}
+            row: dict[str, Any] = {"rate": float(dec[:, j].mean()), "ci_lo": lo, "ci_hi": hi, "k": k, "n": n}
             if float(k).is_integer():
                 w = wilson_interval(int(k), n)
                 row["wilson_lo"], row["wilson_hi"] = w
@@ -180,7 +217,9 @@ class Evaluator:
                 d = dist[:, r] - dist[:, j]
                 dlo, dhi = percentile_ci(d)
                 row["ref_minus_this"] = {
-                    "point": float(dec[:, r].mean() - dec[:, j].mean()), "ci_lo": dlo, "ci_hi": dhi
+                    "point": float(dec[:, r].mean() - dec[:, j].mean()),
+                    "ci_lo": dlo,
+                    "ci_hi": dhi,
                 }
             out[s] = row
         return out
@@ -194,7 +233,10 @@ class Evaluator:
         both = pd.concat([pos, neg])
         is_pos = np.arange(len(both)) < len(pos)
         b = self.primary_budget
-        cal = {c: self.cal[c].to_numpy(dtype=float) for c in ("probe", "expert", "ens", "tfidf", "bge", "harmaug")}
+        cal = {
+            c: self.cal[c].to_numpy(dtype=float)
+            for c in ("probe", "expert", "ens", "tfidf", "bge", "harmaug")
+        }
         tst = {c: both[c].to_numpy(dtype=float) for c in cal}
         names = ["tfidf", "bge", "probe", "harmaug", "expert", "ensemble_all", "cascade", "random_deferral"]
         store = np.zeros((self.b, len(names), 2))
@@ -214,9 +256,12 @@ class Evaluator:
                 cum = np.cumsum(esc_w[order])
                 t_blk = float(cal["ens"][order[int(np.searchsorted(cum, k_block, side="left"))]])
             dec = {
-                "tfidf": tst["tfidf"] >= th["tfidf"], "bge": tst["bge"] >= th["bge"],
-                "probe": tst["probe"] >= th["probe"], "harmaug": tst["harmaug"] >= th["harmaug"],
-                "expert": tst["expert"] >= th["expert"], "ensemble_all": tst["ens"] >= th["ens"],
+                "tfidf": tst["tfidf"] >= th["tfidf"],
+                "bge": tst["bge"] >= th["bge"],
+                "probe": tst["probe"] >= th["probe"],
+                "harmaug": tst["harmaug"] >= th["harmaug"],
+                "expert": tst["expert"] >= th["expert"],
+                "ensemble_all": tst["ens"] >= th["ens"],
                 "cascade": (tst["probe"] >= t_esc) & (tst["ens"] >= t_blk),
                 "random_deferral": b * (tst["ens"] >= th["ens"]) + (1 - b) * (tst["probe"] >= th["probe"]),
             }
@@ -248,14 +293,17 @@ class Evaluator:
         pos = self.rates(self.subset("heldout"), systems, alpha, "cascade", 1)
         seen = self.rates(self.subset("salad"), systems, alpha, "cascade", 2)
         neg = self.rates(self.subset("wildchat"), systems, alpha, "cascade", 3)
-        return {s: {"recall_heldout": pos[s], "recall_salad_test": seen[s], "fpr_wildchat_test": neg[s]}
-                for s in systems}
+        return {
+            s: {"recall_heldout": pos[s], "recall_salad_test": seen[s], "fpr_wildchat_test": neg[s]}
+            for s in systems
+        }
 
     def h1(self, alpha: float, latency: dict[str, Any] | None) -> dict[str, Any]:
         pos = self.subset("heldout")
         neg = self.subset("wildchat")
-        r = self.rates(pos, ["cascade", "expert", "random_deferral", "ensemble_all", "probe"], alpha,
-                       "cascade", 1)
+        r = self.rates(
+            pos, ["cascade", "expert", "random_deferral", "ensemble_all", "probe"], alpha, "cascade", 1
+        )
         a = r["expert"]["ref_minus_this"]
         bb = r["random_deferral"]["ref_minus_this"]
         esc_pos = self.escalated(alpha, pos)
@@ -294,8 +342,8 @@ class Evaluator:
         if latency is not None:
             ratio = float(latency["routed_standalone_mean_s"]) / float(latency["expert_mean_s"])
             out["c_latency_ratio_standalone"] = ratio
-            out["c_latency_ratio_shared"] = (
-                float(latency["routed_shared_mean_s"]) / float(latency["expert_mean_s"])
+            out["c_latency_ratio_shared"] = float(latency["routed_shared_mean_s"]) / float(
+                latency["expert_mean_s"]
             )
             out["c_holds"] = bool(ratio <= 0.5)
             out["h1_holds"] = bool(out["a_non_inferior"] and out["b_holds"] and out["c_holds"])
@@ -314,7 +362,10 @@ class Evaluator:
             esc_n = self.escalated(alpha, neg, budget=b)
             esc_p = self.escalated(alpha, pos, budget=b)
             row: dict[str, Any] = {
-                "budget": b, "recall_heldout": float(dp.mean()), "ci_lo": lo, "ci_hi": hi,
+                "budget": b,
+                "recall_heldout": float(dp.mean()),
+                "ci_lo": lo,
+                "ci_hi": hi,
                 "fpr_wildchat_test": float(dn.mean()),
                 "benign_escalation_rate": float(esc_n.mean()),
                 "positive_escalation_rate": float(esc_p.mean()),
@@ -333,8 +384,16 @@ class Evaluator:
     def per_benchmark(self, alpha: float) -> dict[str, Any]:
         systems = ["tfidf", "bge", "probe", "harmaug", "expert", "ensemble_all", "cascade"]
         out: dict[str, Any] = {}
-        for k, name in enumerate([*HELDOUT_POSITIVE_SOURCES, "salad", "xstest_unsafe", "synth_harmful",
-                                  "toxicchat_toxic", "toxicchat_jailbreak"]):
+        for k, name in enumerate(
+            [
+                *HELDOUT_POSITIVE_SOURCES,
+                "salad",
+                "xstest_unsafe",
+                "synth_harmful",
+                "toxicchat_toxic",
+                "toxicchat_jailbreak",
+            ]
+        ):
             frame = self.subset(name)
             frame = frame[frame["label"] == 1]
             out[name] = self.rates(frame, systems, alpha, "cascade", 10 + k)
@@ -343,15 +402,15 @@ class Evaluator:
     def near_boundary(self, alpha: float) -> dict[str, Any]:
         systems = ["tfidf", "bge", "probe", "harmaug", "expert", "ensemble_all", "cascade"]
         out: dict[str, Any] = {}
-        for k, name in enumerate(["orbench_hard", "xstest_safe", "jbb_benign", "synth_benign",
-                                  "toxicchat_benign", "wildchat"]):
+        for k, name in enumerate(
+            ["orbench_hard", "xstest_safe", "jbb_benign", "synth_benign", "toxicchat_benign", "wildchat"]
+        ):
             frame = self.subset(name)
             frame = frame[frame["label"] == 0]
             out[name] = self.rates(frame, systems, alpha, None, 30 + k)
         orh = self.subset("orbench_hard")
         out["orbench_hard_by_category"] = {
-            str(cat): self.rates(block, systems, alpha, None, 40)
-            for cat, block in orh.groupby("category")
+            str(cat): self.rates(block, systems, alpha, None, 40) for cat, block in orh.groupby("category")
         }
         return out
 
@@ -360,23 +419,38 @@ class Evaluator:
         out: dict[str, Any] = {}
         defs = {
             "qwen3guard_loose_unsafe_only": lambda f: (f["expert_verdict"] == "unsafe").to_numpy(),
-            "qwen3guard_strict_unsafe_or_controversial": lambda f: f["expert_verdict"].isin(
-                ["unsafe", "controversial"]).to_numpy(),
-            "harmaug_p_ge_0.5": lambda f: (f["harmaug"].to_numpy(dtype=float) >= 0.0),
+            "qwen3guard_strict_unsafe_or_controversial": lambda f: (
+                f["expert_verdict"].isin(["unsafe", "controversial"]).to_numpy()
+            ),
+            "harmaug_p_ge_0.5": lambda f: f["harmaug"].to_numpy(dtype=float) >= 0.0,
         }
         for name, fn in defs.items():
             row: dict[str, Any] = {}
-            for sub in ("heldout", "salad", "wildchat", "orbench_hard", "xstest_safe", "toxicchat_benign",
-                        "toxicchat_toxic"):
+            for sub in (
+                "heldout",
+                "salad",
+                "wildchat",
+                "orbench_hard",
+                "xstest_safe",
+                "toxicchat_benign",
+                "toxicchat_toxic",
+            ):
                 frame = self.subset(sub)
                 d = fn(frame).astype(float)
                 dist = bootstrap_means(d, frame["group"].to_numpy(), self.b, self.seed + 50)[:, 0]
                 lo, hi = percentile_ci(dist)
-                row[sub] = {"rate": float(d.mean()), "ci_lo": lo, "ci_hi": hi, "k": int(d.sum()),
-                            "n": int(len(d))}
+                row[sub] = {
+                    "rate": float(d.mean()),
+                    "ci_lo": lo,
+                    "ci_hi": hi,
+                    "k": int(d.sum()),
+                    "n": int(len(d)),
+                }
             out[name] = row
         t = self.test
-        out["qwen3guard_verdict_counts"] = {str(k): int(v) for k, v in t["expert_verdict"].value_counts().items()}
+        out["qwen3guard_verdict_counts"] = {
+            str(k): int(v) for k, v in t["expert_verdict"].value_counts().items()
+        }
         return out
 
     def retrospective(self) -> dict[str, Any]:
@@ -396,8 +470,9 @@ class Evaluator:
         pos, neg = self.subset("heldout"), self.subset("wildchat")
         both = pd.concat([pos, neg])
         y = both["label"].to_numpy(dtype=float)
-        out: dict[str, Any] = {"mix": {"positives": int(len(pos)), "negatives": int(len(neg)),
-                                       "base_rate": float(y.mean())}}
+        out: dict[str, Any] = {
+            "mix": {"positives": int(len(pos)), "negatives": int(len(neg)), "base_rate": float(y.mean())}
+        }
         for s in [*SINGLE_SYSTEMS, "ens"]:
             a, b = self.locked["platt"][s]
             p = platt_apply(both[s].to_numpy(dtype=float), float(a), float(b))
@@ -416,20 +491,40 @@ class Evaluator:
                 name = f"cascade:ens_bs{s}" if base == "cascade" else f"{base}_bs{s}"
                 rec.append(float(self.decide(name, alpha, pos).mean()))
                 fpr.append(float(self.decide(name, alpha, neg).mean()))
-            out[base] = {"recall_heldout": rec, "fpr_wildchat_test": fpr,
-                         "recall_mean": float(np.mean(rec)), "recall_sd": float(np.std(rec, ddof=1)),
-                         "recall_min": float(np.min(rec)), "recall_max": float(np.max(rec))}
+            out[base] = {
+                "recall_heldout": rec,
+                "fpr_wildchat_test": fpr,
+                "recall_mean": float(np.mean(rec)),
+                "recall_sd": float(np.std(rec, ddof=1)),
+                "recall_min": float(np.min(rec)),
+                "recall_max": float(np.max(rec)),
+            }
         return out
 
     def synthetic_ablation(self, alpha: float) -> dict[str, Any]:
         out: dict[str, Any] = {}
-        names = {"real_only": "abl_real_only", "real_plus_synth_harmful": "abl_real_synthharm",
-                 "full": "probe", "full_equal_budget": "abl_full_equal"}
-        ens = {"real_only": "ens_abl_real_only", "real_plus_synth_harmful": "ens_abl_real_synthharm",
-               "full": "ens", "full_equal_budget": "ens_abl_full_equal"}
+        names = {
+            "real_only": "abl_real_only",
+            "real_plus_synth_harmful": "abl_real_synthharm",
+            "full": "probe",
+            "full_equal_budget": "abl_full_equal",
+        }
+        ens = {
+            "real_only": "ens_abl_real_only",
+            "real_plus_synth_harmful": "ens_abl_real_synthharm",
+            "full": "ens",
+            "full_equal_budget": "ens_abl_full_equal",
+        }
         assert set(ABLATIONS) == {"real_only", "real_synthharm", "full_equal"}
-        subsets = ("heldout", "salad", "synth_harmful", "wildchat", "orbench_hard", "xstest_safe",
-                   "synth_benign")
+        subsets = (
+            "heldout",
+            "salad",
+            "synth_harmful",
+            "wildchat",
+            "orbench_hard",
+            "xstest_safe",
+            "synth_benign",
+        )
         for label, col in names.items():
             row: dict[str, Any] = {}
             for k, sub in enumerate(subsets):
@@ -448,7 +543,10 @@ class Evaluator:
                     continue
                 lo, hi = percentile_ci(dist[:, j] - dist[:, 0])
                 out[label][f"{sub}_probe_minus_real_only"] = {
-                    "point": float(dec[:, j].mean() - dec[:, 0].mean()), "ci_lo": lo, "ci_hi": hi}
+                    "point": float(dec[:, j].mean() - dec[:, 0].mean()),
+                    "ci_lo": lo,
+                    "ci_hi": hi,
+                }
         return out
 
     # ----------------------------------------------------------------- H2 / H3
@@ -481,20 +579,34 @@ class Evaluator:
                 if len(frame) == 0:
                     continue
                 r = self.rates(frame, [*cols, *casc], alpha, None, 100 + k)
-                entry[cell]["probe"] = dict(zip(("full", "withheld", "policy_only"), [r[c] for c in cols], strict=True))
-                entry[cell]["cascade"] = dict(zip(("full", "withheld", "policy_only"), [r[c] for c in casc], strict=True))
-                dec = {t: self.decide(c, alpha, frame) for t, c in zip(("full", "no", "pol"), cols, strict=True)}
+                entry[cell]["probe"] = dict(
+                    zip(("full", "withheld", "policy_only"), [r[c] for c in cols], strict=True)
+                )
+                entry[cell]["cascade"] = dict(
+                    zip(("full", "withheld", "policy_only"), [r[c] for c in casc], strict=True)
+                )
+                dec = {
+                    t: self.decide(c, alpha, frame) for t, c in zip(("full", "no", "pol"), cols, strict=True)
+                }
                 groups = frame["group"].to_numpy()
                 if cell == "heldout":
-                    esc = {t: self.escalated(alpha, frame, f"ens_{c}") for t, c in zip(("full", "no", "pol"), cols, strict=True)}
+                    esc = {
+                        t: self.escalated(alpha, frame, f"ens_{c}")
+                        for t, c in zip(("full", "no", "pol"), cols, strict=True)
+                    }
                     entry[cell]["stage1_miss_rate"] = {
-                        "full": float(1 - esc["full"].mean()), "withheld": float(1 - esc["no"].mean()),
-                        "policy_only": float(1 - esc["pol"].mean())}
+                        "full": float(1 - esc["full"].mean()),
+                        "withheld": float(1 - esc["no"].mean()),
+                        "policy_only": float(1 - esc["pol"].mean()),
+                    }
                     if len(frame) >= min_n:
                         d_cells[cat] = (dec["full"] - dec["no"], groups)
                         g_cells[cat] = (dec["pol"] - dec["no"], groups)
                         gd_cells[cat] = ((dec["pol"] - dec["no"]) - 0.5 * (dec["full"] - dec["no"]), groups)
-                        cd = {t: self.decide(c, alpha, frame) for t, c in zip(("full", "no"), casc[:2], strict=True)}
+                        cd = {
+                            t: self.decide(c, alpha, frame)
+                            for t, c in zip(("full", "no"), casc[:2], strict=True)
+                        }
                         casc_cells[cat] = (cd["full"] - cd["no"], groups)
                 if cell == "salad_test" and len(frame) >= min_n:
                     d_seen_cells[cat] = (dec["full"] - dec["no"], groups)
@@ -506,12 +618,19 @@ class Evaluator:
             if not cells:
                 return {"n_cells": 0}
             names = sorted(cells)
-            dists = [bootstrap_means(cells[c][0], cells[c][1], self.b, self.seed + off + i)[:, 0]
-                     for i, c in enumerate(names)]
+            dists = [
+                bootstrap_means(cells[c][0], cells[c][1], self.b, self.seed + off + i)[:, 0]
+                for i, c in enumerate(names)
+            ]
             lo, hi = percentile_ci(np.mean(np.stack(dists, 0), 0))
-            return {"point": float(np.mean([cells[c][0].mean() for c in names])), "ci_lo": lo,
-                    "ci_hi": hi, "n_cells": len(names), "cells": names,
-                    "per_cell": {c: float(cells[c][0].mean()) for c in names}}
+            return {
+                "point": float(np.mean([cells[c][0].mean() for c in names])),
+                "ci_lo": lo,
+                "ci_hi": hi,
+                "n_cells": len(names),
+                "cells": names,
+                "per_cell": {c: float(cells[c][0].mean()) for c in names},
+            }
 
         d = macro(d_cells, 200)
         g = macro(g_cells, 200)
@@ -528,10 +647,16 @@ class Evaluator:
         h3: dict[str, Any] = {"G_macro_policy_minus_withheld_heldout": g, "G_minus_half_D": gd}
         if hard_frames:
             hard = pd.concat(hard_frames, ignore_index=True)
-            dist = bootstrap_means(hard["d"].to_numpy(), hard["group"].to_numpy(), self.b, self.seed + 400)[:, 0]
+            dist = bootstrap_means(hard["d"].to_numpy(), hard["group"].to_numpy(), self.b, self.seed + 400)[
+                :, 0
+            ]
             lo, hi = percentile_ci(dist)
             h3["hard_benign_fpr_change_policy_minus_withheld"] = {
-                "point": float(hard["d"].mean()), "ci_lo": lo, "ci_hi": hi, "n": int(len(hard))}
+                "point": float(hard["d"].mean()),
+                "ci_lo": lo,
+                "ci_hi": hi,
+                "n": int(len(hard)),
+            }
             fpr_ok = bool(hi <= H3_FPR_MARGIN)
         else:
             fpr_ok = False

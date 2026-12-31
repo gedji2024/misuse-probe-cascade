@@ -7,7 +7,7 @@ from collections.abc import Sequence
 import numpy as np
 
 
-def cluster_index(groups: Sequence[str]) -> tuple[np.ndarray, int]:
+def cluster_index(groups: Sequence[str] | np.ndarray) -> tuple[np.ndarray, int]:
     """Map group labels to dense cluster indices."""
     uniq, inv = np.unique(np.asarray(groups), return_inverse=True)
     return inv, len(uniq)
@@ -28,7 +28,7 @@ def cluster_sums(values: np.ndarray, cluster: np.ndarray, n_clusters: int) -> np
 
 
 def bootstrap_means(
-    values: np.ndarray, groups: Sequence[str], n_resamples: int, seed: int
+    values: np.ndarray, groups: Sequence[str] | np.ndarray, n_resamples: int, seed: int
 ) -> np.ndarray:
     """Bootstrap distribution of the mean of each column of ``values``.
 

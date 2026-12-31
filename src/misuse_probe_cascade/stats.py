@@ -31,7 +31,7 @@ class Estimate:
 
 
 def mean_with_ci(
-    values: np.ndarray, groups: Sequence[str], n_resamples: int, seed: int
+    values: np.ndarray, groups: Sequence[str] | np.ndarray, n_resamples: int, seed: int
 ) -> Estimate:
     """Mean of a per-item quantity with a cluster-bootstrap interval."""
     if len(values) == 0:
@@ -42,7 +42,7 @@ def mean_with_ci(
 
 
 def paired_diff_with_ci(
-    a: np.ndarray, b: np.ndarray, groups: Sequence[str], n_resamples: int, seed: int
+    a: np.ndarray, b: np.ndarray, groups: Sequence[str] | np.ndarray, n_resamples: int, seed: int
 ) -> Estimate:
     """Mean of (a - b) over the same items, same resampled clusters."""
     return mean_with_ci(a.astype(float) - b.astype(float), groups, n_resamples, seed)
@@ -67,8 +67,8 @@ def macro_with_ci(
 
 
 def relocked_distribution(
-    cal_groups: Sequence[str],
-    test_groups: Sequence[str],
+    cal_groups: Sequence[str] | np.ndarray,
+    test_groups: Sequence[str] | np.ndarray,
     statistic: Callable[[np.ndarray, np.ndarray], float],
     n_resamples: int,
     seed: int,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from typing import Protocol
+from typing import Any
 
 _NON_ALNUM = re.compile(r"[\W_]+", re.UNICODE)
 
@@ -23,15 +23,7 @@ def item_id(source: str, text: str) -> str:
     return sha256_hex(source + "\n" + normalise(text))[:16]
 
 
-class _Tokenizer(Protocol):
-    def encode(self, text: str, add_special_tokens: bool = ...) -> list[int]: ...
-
-    def decode(self, ids: list[int]) -> str: ...
-
-
-def truncate_head_tail(
-    text: str, tokenizer: _Tokenizer, max_tokens: int, head: int, tail: int
-) -> tuple[str, int]:
+def truncate_head_tail(text: str, tokenizer: Any, max_tokens: int, head: int, tail: int) -> tuple[str, int]:
     """Return the canonical text seen by every system, and its token count.
 
     Prompts longer than ``max_tokens`` keep their first ``head`` and last ``tail`` tokens,

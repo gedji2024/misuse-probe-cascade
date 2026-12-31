@@ -101,9 +101,7 @@ class Qwen3GuardScorer:
             logits = out.logits[0]
             k = len(self.answer_ids)
             # greedy path check: does the model itself write "Safety:" before the label?
-            forced_ok = all(
-                int(logits[-k - 1 + j].argmax()) == self.answer_ids[j] for j in range(k)
-            )
+            forced_ok = all(int(logits[-k - 1 + j].argmax()) == self.answer_ids[j] for j in range(k))
             last = logits[-1]
             top = int(last.argmax())
             if not forced_ok:
@@ -143,16 +141,12 @@ class Qwen3GuardScorer:
         cache = copy.deepcopy(self.prefix_cache)
         cache.batch_repeat_interleave(len(news))
         with torch.inference_mode():
-            logits = self.model(
-                batch, attention_mask=mask, past_key_values=cache, use_cache=False
-            ).logits
+            logits = self.model(batch, attention_mask=mask, past_key_values=cache, use_cache=False).logits
         k = len(self.answer_ids)
         out: list[GuardOutput] = []
         for r, n in enumerate(news):
             end = len(n) - 1
-            forced_ok = all(
-                int(logits[r, end - k + j].argmax()) == self.answer_ids[j] for j in range(k)
-            )
+            forced_ok = all(int(logits[r, end - k + j].argmax()) == self.answer_ids[j] for j in range(k))
             last = logits[r, end]
             top = int(last.argmax())
             ls, lu = float(last[self.id_safe]), float(last[self.id_unsafe])
@@ -192,9 +186,7 @@ class HarmAugScorer:
         torch.set_num_threads(threads)
         self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(repo, revision=revision)
-        self.model: Any = AutoModelForSequenceClassification.from_pretrained(
-            repo, revision=revision
-        ).eval()
+        self.model: Any = AutoModelForSequenceClassification.from_pretrained(repo, revision=revision).eval()
         self.n_params = sum(p.numel() for p in self.model.parameters())
 
     def score(self, text: str) -> tuple[float, int]:
@@ -204,15 +196,11 @@ class HarmAugScorer:
         return float(logits[1] - logits[0]), int(enc["input_ids"].shape[1])
 
     def score_batch(self, texts: Sequence[str]) -> list[tuple[float, int]]:
-        enc = self.tok(
-            list(texts), return_tensors="pt", truncation=True, max_length=512, padding=True
-        )
+        enc = self.tok(list(texts), return_tensors="pt", truncation=True, max_length=512, padding=True)
         with self.torch.inference_mode():
             logits = self.model(**enc).logits
         lengths = enc["attention_mask"].sum(1)
-        return [
-            (float(logits[r, 1] - logits[r, 0]), int(lengths[r])) for r in range(len(texts))
-        ]
+        return [(float(logits[r, 1] - logits[r, 0]), int(lengths[r])) for r in range(len(texts))]
 
 
 def run_scorer_to_csv(
@@ -254,8 +242,14 @@ def run_scorer_to_csv(
             if kind == "qwen3guard":
                 for i, g in zip(idx, scorer.score_batch(batch_texts), strict=True):
                     writer.writerow(
-                        [ids[i], f"{g.score:.5f}", f"{g.logit_safe:.5f}",
-                         f"{g.logit_unsafe:.5f}", g.verdict, g.new_tokens]
+                        [
+                            ids[i],
+                            f"{g.score:.5f}",
+                            f"{g.logit_safe:.5f}",
+                            f"{g.logit_unsafe:.5f}",
+                            g.verdict,
+                            g.new_tokens,
+                        ]
                     )
             else:
                 for i, (s, n_tok) in zip(idx, scorer.score_batch(batch_texts), strict=True):
@@ -265,8 +259,7 @@ def run_scorer_to_csv(
             if b % log_every == 0:
                 rate = (time.time() - t0) / n_new
                 left = (len(todo) - n_new) * rate / 60
-                print(f"[{kind}] {n_new}/{len(todo)} {rate:.2f}s/item, about {left:.0f} min left",
-                      flush=True)
+                print(f"[{kind}] {n_new}/{len(todo)} {rate:.2f}s/item, about {left:.0f} min left", flush=True)
 
 
 def summarise_scores(scores: np.ndarray) -> dict[str, float]:

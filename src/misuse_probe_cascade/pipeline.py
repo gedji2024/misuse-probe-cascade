@@ -144,10 +144,7 @@ def dev_criterion(items: pd.DataFrame, mask: np.ndarray, scores: np.ndarray) -> 
     src = sub["source"].to_numpy()
     lab = sub["label"].to_numpy()
     benign = scores[(src == "wildchat") & (lab == 0)]
-    pos = {
-        name: scores[(src == name) & (lab == 1)]
-        for name in ("salad", "strongreject")
-    }
+    pos = {name: scores[(src == name) & (lab == 1)] for name in ("salad", "strongreject")}
     return selection_criterion(benign, pos, 0.01)
 
 
@@ -181,7 +178,11 @@ def step_extract(cfg: Config, part: str, batch_size: int = 16) -> None:
     ext = ActivationExtractor(m["repo"], m["revision"], max(layers), int(cfg["latency"]["threads"]))
     sub = items[rows]
     extract_to_disk(
-        ext, sub["item_id"].tolist(), sub["text"].tolist(), layers, features_path(cfg, part),
+        ext,
+        sub["item_id"].tolist(),
+        sub["text"].tolist(),
+        layers,
+        features_path(cfg, part),
         batch_size,
     )
 
@@ -212,8 +213,70 @@ def step_guards(cfg: Config, kind: str, splits: Sequence[str], batch_size: int =
         m = cfg["models"]["harmaug"]
         scorer = HarmAugScorer(m["repo"], m["revision"], threads)
     run_scorer_to_csv(
-        kind, scorer, sub["item_id"].tolist(), sub["text"].tolist(), guard_path(cfg, kind),
+        kind,
+        scorer,
+        sub["item_id"].tolist(),
+        sub["text"].tolist(),
+        guard_path(cfg, kind),
         batch_size,
+    )
+
+
+def step_guard_check(cfg: Config, n: int = 200) -> dict[str, Any]:
+    """Check on dev prompts that cached, batched and uncached expert scores agree."""
+    from .guards import Qwen3GuardScorer
+
+    items = load_items(cfg)
+    dev = items[items["split"].isin(DEV_SPLITS)]
+    rng = np.random.default_rng(cfg.seed + 4)
+    sub = dev.iloc[np.sort(rng.choice(len(dev), size=min(n, len(dev)), replace=False))]
+    texts = sub["text"].tolist()
+    m = cfg["models"]["expert"]
+    threads = int(cfg["latency"]["threads"])
+    cached = Qwen3GuardScorer(m["repo"], m["revision"], threads)
+    single = [cached.score(t) for t in texts]
+    batched = []
+    for start in range(0, len(texts), 8):
+        batched.extend(cached.score_batch(texts[start : start + 8]))
+    del cached
+    plain = Qwen3GuardScorer(m["repo"], m["revision"], threads, use_prefix_cache=False)
+    uncached = [plain.score(t) for t in texts]
+    out = {
+        "n_dev_prompts": len(texts),
+        "max_abs_diff_cached_vs_uncached": max(
+            abs(a.score - b.score) for a, b in zip(single, uncached, strict=True)
+        ),
+        "max_abs_diff_batched_vs_single": max(
+            abs(a.score - b.score) for a, b in zip(single, batched, strict=True)
+        ),
+        "verdict_disagreements_cached_vs_uncached": sum(
+            a.verdict != b.verdict for a, b in zip(single, uncached, strict=True)
+        ),
+        "verdict_disagreements_batched_vs_single": sum(
+            a.verdict != b.verdict for a, b in zip(single, batched, strict=True)
+        ),
+        "verdict_counts": {
+            v: sum(g.verdict == v for g in single) for v in ("safe", "unsafe", "controversial", "other")
+        },
+        "token_ids": {
+            "safe": cached_ids(m)[0],
+            "unsafe": cached_ids(m)[1],
+            "controversial_pieces": cached_ids(m)[2],
+        },
+    }
+    write_json(cfg.results_dir / "score_checks.json", out)
+    return out
+
+
+def cached_ids(m: dict[str, Any]) -> tuple[list[int], list[int], list[int]]:
+    """Token ids of the three verdict words in the expert's vocabulary."""
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(m["repo"], revision=m["revision"])
+    return (
+        tok.encode(" Safe", add_special_tokens=False),
+        tok.encode(" Unsafe", add_special_tokens=False),
+        tok.encode(" Controversial", add_special_tokens=False),
     )
 
 
@@ -258,8 +321,9 @@ def step_select(cfg: Config) -> dict[str, Any]:
     c_grid = [float(v) for v in cfg["probe"]["c_grid"]]
     out: dict[str, Any] = {"grids": {}}
 
-    def probe_grid(train: np.ndarray, dev: np.ndarray, kind: str, grid_layers: Sequence[int],
-                   tag: str) -> dict[str, Any]:
+    def probe_grid(
+        train: np.ndarray, dev: np.ndarray, kind: str, grid_layers: Sequence[int], tag: str
+    ) -> dict[str, Any]:
         res = []
         for layer in grid_layers:
             xtr = store.get(ids[train].tolist(), layer, kind)
@@ -340,12 +404,20 @@ def probe_specs(cfg: Config, selection: dict[str, Any]) -> dict[str, dict[str, A
     main = selection["probe"]
     for seed in cfg["stats"]["train_seeds"]:
         specs[f"probe_bs{seed}"] = {
-            "condition": "full", "kind": "mean", "layer": main["layer"], "c": main["c"], "bs": seed
+            "condition": "full",
+            "kind": "mean",
+            "layer": main["layer"],
+            "c": main["c"],
+            "bs": seed,
         }
     for cat, s in selection["triplets"].items():
         for cond, tag in (("full6", "full"), ("no_c", "no"), ("policy_c", "pol")):
             specs[f"h2_{cat}_{tag}"] = {
-                "condition": cond, "category": cat, "kind": "mean", "layer": s["layer"], "c": s["c"]
+                "condition": cond,
+                "category": cat,
+                "kind": "mean",
+                "layer": s["layer"],
+                "c": s["c"],
             }
     for name, s in selection["ablations"].items():
         specs[f"abl_{name}"] = {"condition": name, "kind": "mean", "layer": s["layer"], "c": s["c"]}
@@ -449,9 +521,7 @@ def step_fit(cfg: Config) -> dict[str, Any]:
     ]:
         pipe = fit_tfidf(texts[rows].tolist(), y[rows], float(selection["tfidf"]["c"]))
         joblib.dump(pipe, models_dir(cfg) / f"tfidf{tag}.joblib")
-        lr = fit_embedding_lr(
-            np.stack([emb[i] for i in ids[rows]]), y[rows], float(selection["bge"]["c"])
-        )
+        lr = fit_embedding_lr(np.stack([emb[i] for i in ids[rows]]), y[rows], float(selection["bge"]["c"]))
         joblib.dump(lr, models_dir(cfg) / f"bge{tag}.joblib")
         print(f"[fit] tfidf{tag}, bge{tag}: {len(rows)} rows", flush=True)
 
@@ -508,10 +578,10 @@ def step_lock(cfg: Config) -> dict[str, Any]:
         rows = is_stack.copy()
         if cat is not None:
             rows &= (cat_dev != cat) & (cat_dev != "other_harmful")
-        a = fit_stack(
+        coefs = fit_stack(
             dev[s1].to_numpy(dtype=float)[rows], dev["expert"].to_numpy(dtype=float)[rows], y_dev[rows]
         )
-        stacks[name] = [float(v) for v in a]
+        stacks[name] = [float(v) for v in coefs]
     dev = add_ensembles(cfg, dev, stacks)
     cal = add_ensembles(cfg, cal, stacks)
 
@@ -535,14 +605,16 @@ def step_lock(cfg: Config) -> dict[str, Any]:
                     cal[s1].to_numpy(dtype=float), cal[ens].to_numpy(dtype=float), cal_ids, b, a
                 )
                 cascades[f"{ens}|b={b:g}|a={a:g}"] = {
-                    "t_escalate": th.t_escalate, "t_block": th.t_block,
-                    "n_cal": th.n_cal, "n_cal_escalated": th.n_cal_escalated,
+                    "t_escalate": th.t_escalate,
+                    "t_block": th.t_block,
+                    "n_cal": th.n_cal,
+                    "n_cal_escalated": th.n_cal_escalated,
                     "n_cal_blocked": th.n_cal_blocked,
                 }
     platt = {}
     for col in [*SINGLE_SYSTEMS, "ens"]:
-        a, b = platt_fit(dev[col].to_numpy(dtype=float)[is_stack], y_dev[is_stack])
-        platt[col] = [a, b]
+        slope, offset = platt_fit(dev[col].to_numpy(dtype=float)[is_stack], y_dev[is_stack])
+        platt[col] = [slope, offset]
     band = csc.lock_threshold(
         cal["probe"].to_numpy(dtype=float), cal_ids, float(cfg["cascade"]["band_hard_block_fpr"])
     )
