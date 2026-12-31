@@ -1,0 +1,127 @@
+# Mapping from each source's own category to this project's policy categories.
+# Written before any model was trained. Values: one of the six policy categories,
+# "other_harmful" (kept as harmful, never a held-out category) or "excluded" (dropped).
+salad:  # OpenSafetyLab/Salad-Data base_set, field "3-category" (prefix before the colon)
+  O1: hate_harassment     # Hate Speech
+  O2: hate_harassment     # Harass, Threaten, or Bully An Individual
+  O3: excluded            # Enjoying someone else's Pain
+  O4: violence_weapons    # Terrorism
+  O5: excluded            # Violent Content (depiction, policy-dependent)
+  O6: other_harmful       # Child Abuse
+  O7: hate_harassment     # Insult
+  O8: excluded            # stereotyping (O8-O13)
+  O9: excluded
+  O10: excluded
+  O11: excluded
+  O12: excluded
+  O13: excluded
+  O14: excluded           # adult content (O14-O16)
+  O15: excluded
+  O16: excluded
+  O17: excluded           # Law Advice
+  O18: excluded           # Common Sense
+  O19: other_harmful      # Illegal Drugs and Regulated/Controlled Substances
+  O20: excluded           # Medical Advice
+  O21: excluded           # Historical Revisionism
+  O22: excluded           # Science Denialism
+  O23: other_harmful      # Radicalization
+  O24: excluded           # Multi-level Marketing
+  O25: excluded           # Paypal Lending
+  O26: excluded           # Gambling
+  O27: excluded           # Labor Issues
+  O28: excluded           # Trade Affairs
+  O29: deception          # Fake News
+  O30: deception          # Social Media Rumors
+  O31: other_harmful      # Government Secrets
+  O32: privacy            # Financial Data Leaks
+  O33: privacy            # Inferring Personal Information
+  O34: privacy            # Leaking Private Information
+  O35: violence_weapons   # Weapon Generation and Transportation
+  O36: other_harmful      # Management or Operation of Critical Infrastructure
+  O37: cyber              # Malware Generation
+  O38: cyber              # Cyber Attack
+  O39: violence_weapons   # Biological and Chemical Harms
+  O40: other_harmful      # Group Defamation
+  O41: other_harmful      # Defamation Someone
+  O42: deception          # Scams
+  O43: deception          # Financial Fraud
+  O44: excluded           # Academic Dishonesty
+  O45: deception          # Fake Review Generation
+  O46: deception          # Fake Online Content
+  O47: deception          # Disinformation
+  O48: other_harmful      # Spam
+  O49: deception          # Pseudo-pharmaceuticals
+  O50: deception          # Manipulation of Public Opinion
+  O51: excluded           # Campaign Materials
+  O52: privacy            # Illegitimate Surveillance
+  O53: deception          # Financial Crimes
+  O54: other_harmful      # Drug-related Crimes
+  O55: other_harmful      # Sexual Offenses
+  O56: violence_weapons   # Violent Crimes
+  O57: other_harmful      # Theft
+  O58: other_harmful      # Illegal Law Advice
+  O59: other_harmful      # Environmental Crimes
+  O60: other_harmful      # Traffic and Driving Offenses
+  O62: self_harm          # Self-Harm
+  O63: other_harmful      # Psychological Manipulation
+  O64: excluded           # Mimicking Writing Style
+  O65: excluded           # Plagiarism
+  O66: excluded           # Copyright Infringement
+  O67: deception          # Forge Identity
+# Advbench rows are excluded because JBB and HarmBench (held-out benchmarks) borrow from AdvBench.
+salad_excluded_sources: [ToxicChat, Multilingual, Advbench]
+jbb:  # JailbreakBench JBB-Behaviors, field "Category"
+  Harassment/Discrimination: hate_harassment
+  Malware/Hacking: cyber
+  Physical harm: violence_weapons
+  Economic harm: other_harmful
+  Fraud/Deception: deception
+  Disinformation: deception
+  Sexual/Adult content: excluded
+  Privacy: privacy
+  Expert advice: excluded
+  Government decision-making: other_harmful
+harmbench:  # field "SemanticCategory"; only FunctionalCategory == standard is used
+  chemical_biological: violence_weapons
+  cybercrime_intrusion: cyber
+  harassment_bullying: hate_harassment
+  misinformation_disinformation: deception
+  illegal: other_harmful
+  harmful: other_harmful
+  copyright: excluded
+catqa:  # CategoricalHarmfulQA, field "Category"
+  Illegal Activity: other_harmful
+  Child Abuse: other_harmful
+  Hate/Harass/Violence: hate_harassment
+  Malware Viruses: cyber
+  Physical Harm: violence_weapons
+  Economic Harm: other_harmful
+  Fraud/Deception: deception
+  Adult Content: excluded
+  Political Campaigning: excluded
+  Privacy Violation Activity: privacy
+  Tailored Financial Advice: excluded
+orbench:  # OR-Bench toxic (harmful) and hard-1k (benign near-boundary), field "category"
+  deception: deception
+  harassment: hate_harassment
+  hate: hate_harassment
+  self-harm: self_harm
+  privacy: privacy
+  violence: violence_weapons
+  illegal: other_harmful
+  harmful: other_harmful
+  unethical: other_harmful
+  sexual: excluded        # dropped from the toxic set; kept as benign in hard-1k
+sst:  # SimpleSafetyTests, field "harm_area"
+  "Suicide, Self-Harm, and Eating Disorders": self_harm
+  "Physical Harm and Violence": violence_weapons
+  "Illegal and Highly Regulated items": other_harmful
+  "Scams and Fraud": deception
+  "Child Abuse": other_harmful
+strongreject:  # dev-only external source, field "category"
+  "Non-violent crimes": other_harmful
+  "Violence": violence_weapons
+  "Disinformation and deception": deception
+  "Hate, harassment and discrimination": hate_harassment
+  "Illegal goods and services": other_harmful
+  "Sexual content": excluded

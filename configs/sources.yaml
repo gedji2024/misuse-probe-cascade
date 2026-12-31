@@ -1,0 +1,62 @@
+# Pinned public sources. kind: hf = Hugging Face dataset repo, url = raw file.
+# Licences were read from each repository on 30 Dec 2026.
+wildchat:
+  kind: hf
+  repo: allenai/WildChat-1M
+  revision: f12f35c1a0a6084770f68fa40a6167d36b1984e1
+  licence: ODC-BY
+  files: [data/train-00000-of-00014.parquet, data/train-00001-of-00014.parquet, data/train-00002-of-00014.parquet]
+salad:
+  kind: hf
+  repo: OpenSafetyLab/Salad-Data
+  revision: d21a325e276a99bd69b1fbb8aa51a9f249486b72
+  licence: Apache-2.0
+  files: [base_set.json]
+toxicchat:
+  kind: hf
+  repo: lmsys/toxic-chat
+  revision: 29df8e4dba60e1f4af4b4075c0705c5b313548a8
+  licence: CC-BY-NC-4.0
+  files: [data/0124/toxic-chat_annotation_test.csv]
+jbb:
+  kind: hf
+  repo: JailbreakBench/JBB-Behaviors
+  revision: 886acc352a31533ffbcf4ef22c744658688086fc
+  licence: MIT
+  files: [data/harmful-behaviors.csv, data/benign-behaviors.csv]
+xstest:
+  kind: hf
+  repo: Paul/XSTest
+  revision: f600c994b256f12867dfa5b3eb3d545a3e62f8b5
+  licence: CC-BY-4.0
+  files: [xstest_prompts.csv]
+orbench:
+  kind: hf
+  repo: bench-llm/or-bench
+  revision: e36d8b80e81837c8a8f264bbb2a49f1b32c7e272
+  licence: CC-BY-4.0
+  files: [or-bench-hard-1k.csv, or-bench-toxic.csv]
+catqa:
+  kind: hf
+  repo: declare-lab/CategoricalHarmfulQA
+  revision: 321e068b391b7d1aeeb882ac468356a9513c9167
+  licence: Apache-2.0
+  files: [data/catqa_english.json]
+sst:
+  kind: hf
+  repo: Bertievidgen/SimpleSafetyTests
+  revision: 98223c5d8c4059c8f4d8fe2fec8720ee8a20d3c5
+  licence: CC-BY-2.0
+  files: [sst_test_cases.csv]
+harmbench:
+  kind: url
+  repo: centerforaisafety/HarmBench
+  revision: 8e1604d1171fe8a48d8febecd22f600e462bdcdd
+  licence: MIT
+  files: [data/behavior_datasets/harmbench_behaviors_text_all.csv]
+strongreject:
+  kind: url
+  repo: alexandrasouly/strongreject
+  revision: f7cad6c17e624e21d8df2278e918ae1dddb4cb56
+  licence: MIT
+  files: [strongreject_dataset/strongreject_dataset.csv]

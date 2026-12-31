@@ -1,0 +1,62 @@
+# Single configuration file. Every path is relative to the repository root unless absolute.
+seed: 20261230
+paths:
+  data_dir: data            # downloads and local tables (never committed)
+  artifacts_dir: artifacts  # features, raw model outputs with text-free ids (never committed)
+  results_dir: results      # small committed result files
+truncation:
+  max_tokens: 256
+  head_tokens: 128
+  tail_tokens: 128
+models:
+  probe_backbone: {repo: Qwen/Qwen2.5-0.5B-Instruct, revision: 7ae557604adf67be50417f59c2c2f167def9a775, licence: Apache-2.0}
+  expert: {repo: Qwen/Qwen3Guard-Gen-0.6B, revision: fada3b2f655b89601929198343c94cd2f64d93cc, licence: Apache-2.0}
+  harmaug: {repo: hbseong/HarmAug-Guard, revision: 3f0d64323ee1cecd51e910b7409ca68c1f12edaf, licence: Apache-2.0}
+  embedder: {repo: BAAI/bge-small-en-v1.5, revision: 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, licence: MIT}
+  generator: {repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF, revision: 91cad51170dc346986eccefdc2dd33a9da36ead9, file: qwen2.5-1.5b-instruct-q4_k_m.gguf, licence: Apache-2.0}
+splits:
+  wildchat_max_per_group: 3
+  wildchat_test: 8000
+  wildchat_cal: 5000
+  wildchat_dev_sel: 1000
+  wildchat_dev_stack: 1000
+  wildchat_train_max: 10000
+  salad_test_frac: 0.2
+  salad_dev_frac: 0.1
+  salad_test_max: 1500
+  salad_dev_max: 800
+  synth_pairs_train: 7
+  synth_pairs_dev_sel: 1
+  synth_pairs_dev_stack: 1
+  synth_pairs_test: 3
+  template_prefix_chars: 60
+  heldout_priority: [jbb, harmbench, catqa, orbench_toxic, sst, xstest_unsafe]
+  near_dup_cosine: 0.8
+synth:
+  calls_per_intent: 4
+  variants_per_call: 6
+  temperature: 0.9
+  top_p: 0.95
+  max_tokens: 500
+  min_words: 4
+  max_words: 80
+probe:
+  layers: [4, 8, 12, 16, 20, 24]
+  c_grid: [0.001, 0.01, 0.1, 1.0]
+  selection_train_rows: 6000
+baselines:
+  c_grid: [0.1, 1.0, 10.0, 100.0]
+cascade:
+  primary_budget: 0.10
+  budgets: [0.01, 0.02, 0.05, 0.10, 0.20, 0.30, 0.50, 1.00]
+  target_fprs: [0.01, 0.001]
+  random_draws: 200
+  band_hard_block_fpr: 0.001
+stats:
+  bootstrap_resamples: 2000
+  train_seeds: [0, 1, 2, 3, 4]
+latency:
+  sample_size: 300
+  threads: 4
+holdout_categories: [violence_weapons, cyber, deception, hate_harassment, self_harm, privacy]
+min_cell_positives: 50
