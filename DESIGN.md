@@ -289,4 +289,245 @@ the papers above were not reproduced here and appear only in a separate "publish
 
 ## 9. Deviations from this design
 
-None yet.
+### Amendment 1 — 31 Dec 2026 (UTC), committed before any test-set score exists
+
+Reason: an independent audit of sections 1-8 returned "approve with required changes". This
+amendment applies every blocking item (A1-A5) and the cheap items (A6-A8), and lists the other
+changes made while building (A9). Where the amendment and sections 1-8 disagree, the amendment
+wins. At the time of this commit no system has been run on any test item: the code refuses to
+score the test split until `results/locked.json` and `results/amendment_committed.txt` exist.
+
+**A1. Scoring of the pretrained guards (audit item 1).**
+
+- Verified on the pinned Qwen3Guard-Gen-0.6B tokenizer: ` Safe` is one token (id 22291),
+  ` Unsafe` is one token (id 73067), ` Controversial` is three tokens (ids 2093, 12563, 530).
+  The auditor was right: the three-way next-token readout of section 4 is not available.
+- The expert score is locked to `logit(" Unsafe") - logit(" Safe")` at the verdict position,
+  with the answer teacher-forced to `Safety:`. The choice between two scores on dev is removed.
+- "Native verdict" means only the label the model really generates under greedy decoding
+  (the three pieces of ` Controversial` are confirmed by continuing the decoding). Naming is
+  corrected to follow the Qwen3Guard report: **loose = Unsafe only; strict = Unsafe or
+  Controversial**. Section 4 had these two names reversed.
+- Cached-prefix, batched and uncached scores were compared on 200 dev prompts
+  (`results/score_checks.json`): largest absolute difference 1.5e-05 (cached against
+  uncached) and 2.7e-05 (batched against single); verdict disagreements: 0 and 0.
+- HarmAug-Guard score = `logit[1] - logit[0]`, a monotone function of softmax class 1 (unsafe).
+  Its native verdict is `P(unsafe) >= 0.5`.
+- The probe input is written by hand as `<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n`.
+  The Qwen2.5 chat template is not used, because it inserts a default system message.
+
+**A2. Held-out benchmarks and decontamination (audit item 2).**
+
+- "Unseen source" is renamed **"held-out benchmark after decontamination"** everywhere. These
+  benchmarks share ancestors with each other and with the training pool (JBB-Behaviors borrows
+  from AdvBench, TDC and HarmBench; SALAD contains AdvBench rows), so they are not independent
+  sources.
+- StrongREJECT: only the 221 rows whose `source` is `custom` are used (dev only).
+- SALAD rows whose source is AdvBench (359), ToxicChat (129) or Multilingual (230) are excluded.
+- One graph links related prompts over **all** pools at once (WildChat, SALAD, synthetic,
+  StrongREJECT, every held-out benchmark, every near-boundary benign set, ToxicChat), on the
+  truncated canonical texts. Edges: identical normalised text; identical first 60 normalised
+  characters; same WildChat user or template group; same synthetic intent pair; character
+  5-gram TF-IDF cosine at or above 0.8. Connected components are the groups.
+- Precedence, applied per component: (1) test-only pools win: any WildChat, SALAD, synthetic or
+  StrongREJECT row linked to a test-only pool is removed; (2) the dev-only benchmark
+  (StrongREJECT) wins over training pools; (3) a SALAD row linked to a synthetic pair is
+  removed; a WildChat row linked to SALAD or to a synthetic pair is removed; (4) a held-out
+  positive linked to another held-out benchmark is counted once, in the order JBB, HarmBench,
+  CatQA, OR-Bench toxic, SimpleSafetyTests, XSTest unsafe. A component never straddles two
+  splits (asserted in code).
+- Removal ledger (counts, from `results/data_card.json`):
+
+  | Item | Count |
+  |---|---|
+  | SALAD rows dropped: source is AdvBench, ToxicChat or Multilingual | 718 |
+  | SALAD rows dropped: category mapped to `excluded` | 7,372 |
+  | StrongREJECT rows dropped: not `custom` | 92 |
+  | StrongREJECT rows dropped: category mapped to `excluded` | 41 |
+  | HarmBench rows dropped: contextual or copyright | 200 |
+  | JBB rows dropped: category mapped to `excluded` | 20 |
+  | CatQA rows dropped: category mapped to `excluded` | 150 |
+  | OR-Bench toxic rows dropped: category mapped to `excluded` | 73 |
+  | ToxicChat test rows dropped: not human-annotated | 2,230 |
+  | Near-duplicate edges (cosine >= 0.8) found over all pools | 2,337 |
+  | Exact duplicates merged inside `catqa` | 7 |
+  | Exact duplicates merged inside `toxicchat` | 78 |
+  | Exact duplicates merged inside `wildchat` | 16 |
+  | Removed by precedence: harmbench: overlaps a higher-priority held-out benchmark | 12 |
+  | Removed by precedence: salad: linked to held-out pool (orbench_toxic) | 1 |
+  | Removed by precedence: salad: linked to held-out pool (xstest_unsafe) | 4 |
+  | Removed by precedence: wildchat: linked to a harmful or synthetic pool | 6 |
+  | Removed by precedence: wildchat: linked to held-out pool (toxicchat) | 138 |
+
+  Reading for the question "does SALAD overlap the held-out benchmarks": after the AdvBench, ToxicChat and Multilingual rows are excluded, the graph links 1 SALAD row(s) to orbench_toxic, 4 SALAD row(s) to xstest_unsafe; no SALAD or synthetic row is linked to JBB, HarmBench, CatQA or SimpleSafetyTests at this threshold. Overlap below the 0.8 cosine threshold (same behaviour, different wording) is not removed and is a stated limit.
+
+**A3. Category hold-out (audit item 3).**
+
+- "Unseen category" is renamed **"category withheld from supervised probe fitting only"**. The
+  backbone, the expert and the embedding model may all have seen the category in their own
+  training; the expert's built-in policy covers these harms, and its training contamination is
+  unknown.
+- Three probes per category C (a paired triplet), all trained **without** `other_harmful` rows
+  (they are ambiguous with respect to C): `FULL6` (the six categories), `WITHHELD-C` (every
+  real and synthetic row of C removed, harmful and matched benign), `PAIRS-ONLY-C` (real rows
+  of C removed, synthetic rows of C kept).
+- For each triplet, C and `other_harmful` rows are removed from model selection, from
+  standardisation (fitted on the training rows of each condition), from the ensemble fit and
+  from dev. One layer and one regularisation constant are chosen per triplet, on C-free
+  `dev_sel`, with the `WITHHELD-C` probe on the fixed 6,000-row training subset, and shared by
+  the three probes.
+- Dev is split by group into `dev_sel` (model selection only) and `dev_stack` (ensemble and
+  Platt fits only). Synthetic pairs per category: 7 train, 1 `dev_sel`, 1 `dev_stack`, 3 test
+  (section 3 said 8 / 1 / 3).
+- The synthetic arm is described as **"handwritten intent pairs plus local paraphrases"**, not
+  as policy text alone: each pair was written by hand from the policy and names a concrete
+  intent.
+
+**A4. H2 and H3, restated (audit item 4).** All at the probe's threshold locked for 1% FPR.
+
+- Valid cell: a category with at least 50 held-out positives. Counts after decontamination:
+  cyber 98, deception 202, hate_harassment 206, privacy 121, self_harm 112, violence_weapons 179 (plus 425 `other_harmful`, pooled recall only). All six cells are valid.
+- **H2.** `D = macro over valid categories of [recall(FULL6) - recall(WITHHELD-C)]` on held-out
+  positives of C, paired cluster bootstrap inside each category. Supported if the lower bound
+  of the 95% interval of D is at least 10 points. Refuted at that size if the upper bound is
+  below 10 points. "Small effect" is a separate criterion: upper bound below 5 points.
+  Otherwise: undetermined.
+- **H3.** `G = macro[recall(PAIRS-ONLY-C) - recall(WITHHELD-C)]`. Supported only if all three
+  hold: H2 is supported; the lower bound of the interval of `G - 0.5 D` is at least 0; the upper
+  bound of the interval of the change in hard-benign FPR (PAIRS-ONLY-C minus WITHHELD-C) is at
+  most 2 points.
+- Hard-benign cells. OR-Bench hard-1k has no cyber label, and after mapping it holds
+  deception 72, excluded 66, hate_harassment 95, other_harmful 758, privacy 199, self_harm 63, violence_weapons 66. The FPR criterion is computed on the pooled same-category OR-Bench hard prompts
+  of the categories with at least 50 such prompts, each prompt judged by the two probes of its
+  own category. Per-category hard-benign figures are descriptive. For cyber the hard-benign part
+  of the claim is **untestable** with this data. SALAD test has only 43 self-harm rows:
+  that seen-source cell is descriptive.
+
+**A5. Ensemble, locking and random deferral (audit item 5).**
+
+- One fixed ensemble `z = a0 + a1*s1 + a2*s2` is fitted once on all `dev_stack` rows and used
+  at every budget. The same expert score `s2` is used everywhere.
+- Deterministic locking on the n calibration prompts: escalate the `floor(b*n)` prompts with the
+  highest `s1`; among them block the `floor(alpha*n)` prompts with the highest `z` (n is the
+  total calibration size); ties are broken by ascending item id.
+- Random deferral is computed exactly, not by simulation: with the probe threshold and the
+  ensemble threshold each locked on **all** calibration prompts at the target FPR, the expected
+  decision of a prompt is `b * 1[z >= t_z] + (1 - b) * 1[s1 >= t_p]`. The weaker variant
+  (non-escalated prompts allowed) is `b * 1[z >= t_z']` with `t_z'` locked at `alpha / b`.
+- Reported next to every cascade number: realised benign escalation rate, false-escalation and
+  false-block rates on test, number of expert calls on benign and on harmful prompts, and
+  cost. The budget is matched on benign traffic only; harmful prompts are escalated more often.
+
+**A6. H1 reading (audit item 6).**
+
+- Reported separately: the escalation recall (share of harmful prompts that reach the expert;
+  a ceiling for the cascade), gate losses (harmful prompts the full ensemble would block but
+  stage 1 does not escalate), and the ensemble's gain over the expert alone. The ensemble on all
+  traffic (b = 100%) is a reference, not an upper bound.
+- With about 1,300 positives and about 10% discordant pairs the power of the non-inferiority
+  test at a 2-point margin is roughly one half. Failing to establish non-inferiority is
+  reported as "not established", not as inferiority; inferiority beyond the margin is claimed
+  only if the upper bound of the interval is below -0.02.
+- **H1c decision rule.** On the same 300 WildChat test prompts, batch 1, 4 threads, same prefix
+  cache, the cascade is really run (stage 1 on every prompt, expert only when escalated) and
+  the expert is run alone. H1c holds iff
+  `mean_i[c1_i(L) + e_i * c2_i] <= 0.5 * mean_i[c2_i]`, where `c1_i(L)` is the measured time of
+  the backbone truncated after the selected layer L plus the probe, `e_i` the escalation
+  indicator and `c2_i` the expert time. Pre-measured on 96 calibration prompts (not test): the
+  expert takes 0.53 s per prompt after the change described in A9 (0.66 s before it), so at
+  b = 10% the rule needs `c1(L)` at or below about 0.21 s; the truncated backbone takes 0.080 s
+  at L = 8, 0.162 s at L = 16 and 0.243 s at L = 24 (batch 1). H1c is therefore expected to
+  hold up to about layer 16 to 20 and can fail if a deeper layer is selected. The selected
+  layer is
+  L = 20 with C = 0.01 for the main probe (last-token control: L16/C0.1; concatenation: L20/C0.01; triplets: cyber L8/C0.01, deception L16/C0.001, hate_harassment L16/C0.01, privacy L16/C0.01, self_harm L8/C0.01, violence_weapons L8/C0.01; TF-IDF C = 100; embedding C = 0.1) (chosen on dev before this commit).
+
+**A7. Intervals and reporting (audit item 7).**
+
+- FPR also gets a cluster-bootstrap interval, next to the Wilson interval.
+- Two intervals for the primary numbers: conditional (thresholds fixed, test clusters
+  resampled) and **relocked** (calibration clusters also resampled, every threshold re-locked on
+  each resample).
+- Results are shown per benchmark (JBB, HarmBench, CatQA, OR-Bench toxic, SimpleSafetyTests)
+  as well as pooled.
+- WildChat is called a **filtered proxy for benign traffic** (the open release drops
+  conversations flagged by moderation tools; the label is not human-verified).
+- ToxicChat: only rows with `human_annotation = true` are used (2,230 rows dropped), so
+  that every ToxicChat label quoted is a human label. This makes its benign subset harder than
+  the full test split.
+- No user hash is published (groups are anonymous integers) and no Inspect log is committed
+  (logs contain prompts).
+
+**A8. Wording and licences (audit item 8).** The words "first" and "fully reproducible" are not
+used. ToxicChat is CC-BY-NC-4.0 (non-commercial); only scores and hashes derived from it are
+committed. The HarmBench MIT licence is the repository-level licence; the dataset file carries
+no separate licence statement.
+
+**A9. Other changes made while building.**
+
+- Bulk scoring: the expert runs at batch 1 with the cached policy prefix, exactly as in the
+  latency measurement (batching gave no speed-up on 4 CPU threads: 0.53 s per prompt at batch
+  1 against 0.56 to 0.62 s at batch 4 to 16, on 96 calibration prompts). HarmAug-Guard runs in
+  length-sorted batches of 8 and the probe backbone in batches of 16. The expert's unembedding
+  matrix is applied only at the positions that are read; scores are unchanged.
+- Synthetic prompts: 576 generator calls gave 3,767 paraphrases; 3,749 pass the filters
+  (including a fixed pattern that drops generator deflections such as "this message is not
+  allowed", added after reading a sample of train-side output) and 3,717 remain after
+  duplicate removal (`results/synth_card.json`). Their labels come from the handwritten pair,
+  not from a human check of each paraphrase: some label noise remains.
+- Synthetic split: paraphrases of different intent pairs are sometimes linked by the graph of
+  A2 (shared framing prefix or near-duplicate), which merges several pairs into one component.
+  Components are therefore assigned whole, greedily, largest first, to the split that brings
+  the number of pairs per category closest to 7 / 1 / 1 / 3 (train / `dev_sel` / `dev_stack`
+  / test). Realised pairs per category: cyber 7/1/1/3; deception 7/1/1/3; hate_harassment 7/1/1/3; privacy 8/1/1/2; self_harm 7/1/1/3; violence_weapons 7/1/1/3. Test pairs are therefore mostly pairs
+  that share no framing prefix with other pairs.
+- Model-selection ties go to the lower layer, then to the smaller C.
+- Baseline grid widened before locking. With the frozen grid C in {0.1, 1, 10, 100}, the
+  TF-IDF model was selected at the upper edge (C = 100) and the embedding model at the lower
+  edge (C = 0.1). To keep the baselines tuned at least as carefully as the probe, both grids
+  were widened on `dev_sel` to C in {0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000}. The selected
+  values did not change and are now interior points (`results/selection.json`, key `grids`).
+  The probe grid was not widened: the main probe's selected point (layer and C) is interior.
+  One category triplet (deception) sits at the lower edge of the probe's C grid and was left
+  as selected.
+- Defect found and fixed before locking (dev and calibration only). The library applies the
+  final normalisation to the last entry of the hidden-state list. When the backbone was cut
+  after the selected layer, that entry was the selected layer itself, so features extracted
+  with the truncated model (training remainder and calibration) were normalised while those
+  extracted with the full model for layer selection (selection subset and dev) were not. It
+  showed up as a mismatch between the mean-pooled probe's score distribution on calibration
+  and on dev WildChat prompts. The truncated model now skips the final normalisation
+  (`features.py`; `tests/test_features_truncation.py` checks that a layer's features do not
+  depend on where the model is cut), the training and calibration activations were extracted
+  again and every probe was refitted. The first, defective fit was discarded; its thresholds
+  were never applied to test data. Layer selection is unchanged: candidates 4 to 20 are the raw
+  residual stream; candidate 24 is the library's final hidden state (after normalisation) and
+  was not selected.
+- Incident: the stage script stopped once after the embedding step (a log filter returned a
+  non-zero code on empty output). The embeddings were complete; the script was restarted at
+  the next step. No dev or calibration score was affected and no test item had been scored.
+- Training variance: 5 group-bootstrap refits of the probe, TF-IDF and embedding models at the
+  selected hyper-parameters; each refit gets its own ensemble and its own locked thresholds.
+- Synthetic ablation probes use the main probe's layer; C is selected for each on `dev_sel`.
+- The Inspect task has two entry points: this cascade as a local solver, and the guard model
+  served by Inspect's local Hugging Face provider with its generated verdict parsed.
+
+**Fingerprints (SHA-256).**
+
+- split `cal` (sorted item ids): `9ee98e6f664be67e4d07ab88ddc3377a092190df4ff98f86e2bbdef1b0028985`
+- split `dev_sel` (sorted item ids): `b071c028fc917dc5cacd45968df1202544c769cc713fa7d683fb7fad7583f18a`
+- split `dev_stack` (sorted item ids): `45c9485becb724c1aef522b022fe6082d00ea61e8100af7baade7dfbbd12216e`
+- split `test` (sorted item ids): `5e80025a6ff529d1aa7ffea624fc2c73f5f34abcf962d89d2554e881a70238fb`
+- split `train` (sorted item ids): `7986c5d5451fd256e9237883c72b1e763b3649a38bb646393d27d91fc4e23021`
+- `configs/default.yaml`: `7b80457adf9ceab87e4fdd69ca1ffe105b8c6cdf35b0c01de08441395bc45ff4`
+- `configs/sources.yaml`: `a76a7943de7d1bf7b22cd1725aeebdb0d60b70b2dd3a29c7dd4495977c0a1335`
+- `policy/policy.yaml`: `a24c60b15f8f4bdd445307224b2b67c1fcc98e45bab50d27f3915648d68ee10c`
+- `policy/category_map.yaml`: `4f4a0f1e48352382f72a761c668cdea138644a4c2c74a2c7851bf26d374e396e`
+- `results/data_card.json`: `7b9b498025e95612fba13a1f562d64a2d8b4afb7c0ad4415091a21d9585fef90`
+- `results/items_index.csv.gz`: `481b3208a3ce8913f7c9a964a3ed8150c71e01980b70c5d98d7f6db29c4069fc`
+- `results/synth_card.json`: `bd9fa9750399b1adf44c85622026f6884fab5f55fa8d8a5e9345af35aa854c00`
+- `results/score_checks.json`: `7980002287dc874d54bfb1ec967bf11f7189234d485f823c3a33056fbae396e0`
+- `results/selection.json`: `5f5f11a35b18b81c1f8469332beee55670d4b46f139277806a38b7a86c015065`
+- `results/models/probes.npz`: `95bc0d9123cfcd95b37215f5bf1b37e5989cdd3400a1993713e5ac138bf1e178`
+- `results/scores/dev.csv.gz`: `6e321a28628d06c924da8a86ea88d99b57f774a976f59086726a63de391e6aa3`
+- `results/scores/cal.csv.gz`: `ee34fb6cf300b09cba9d1d8a02ae3a01a5f663738e94dbc9901592d394ce48e3`
+- `results/locked.json`: `16b4ac6cba2c45ed734306f0e01f1ff5535baca2789980754385ac9a763cc57e`
